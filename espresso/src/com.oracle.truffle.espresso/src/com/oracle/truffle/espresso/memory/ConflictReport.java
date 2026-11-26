@@ -28,9 +28,8 @@ import java.util.stream.Stream;
 import com.oracle.truffle.espresso.impl.Field;
 
 /**
- * A conflict a synchronisation action found, held on its thread until it is raised as a guest error
- * at the next safe point: the locations both sides wrote, the action, and where in user code it was.
- * The message is built when it is raised.
+ * A conflict a synchronisation action found, thrown as a guest error from that action: the locations
+ * both sides wrote, the action, and where in user code it was.
  */
 public final class ConflictReport {
 

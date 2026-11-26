@@ -275,6 +275,7 @@ public final class BranchingMemoryModel implements MemoryModel {
         // pull from the lock
         SyncState<?> state = lock.lockSyncState();
         BranchingView view = currentView();
+        // a conflict is thrown, so the acquire declines the lock and the lock keeps what it held
         handleConflicts(view.pull(state), view, MemoryModel.monitorSyncLabel(context, lock, true));
     }
 
@@ -497,20 +498,10 @@ public final class BranchingMemoryModel implements MemoryModel {
         if (conflicts.isEmpty()) {
             return;
         }
-        // Record a pending conflict, raised as a guest exception at the next safe point (top of the
-        // bytecode loop, past any just-executed monitorexit). We must NOT throw from inside the monitor
-        // op itself: that corrupts the synchronized block's exit machinery. The user code location is
-        // taken now, while the thread is still at the action.
-        view.setPendingConflict(new ConflictReport(conflicts, at, UserCodeLocation.current(context)));
-    }
-
-    @Override
-    public boolean hasPendingConflict(MemoryView view) {
-        return ((BranchingView) view).hasPendingConflict();
-    }
-
-    @Override
-    public ConflictReport takePendingConflict(MemoryView view) {
-        return ((BranchingView) view).takePendingConflict();
+        // Thrown as a guest error from the action itself, the last thing each hook does, so the model's
+        // bookkeeping is done. A caller that must undo something catches it, as monitorenter does to
+        // decline the lock
+        ConflictReport report = new ConflictReport(conflicts, at, UserCodeLocation.current(context));
+        throw context.getMeta().throwExceptionWithMessage(context.getMeta().java_lang_Error, report.message());
     }
 }

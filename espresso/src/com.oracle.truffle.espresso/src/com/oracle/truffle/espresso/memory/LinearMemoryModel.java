@@ -150,13 +150,12 @@ public final class LinearMemoryModel implements MemoryModel {
         if (conflicts.isEmpty()) {
             return;
         }
-        // Record a pending conflict, raised as a guest exception at the next safe point (top of the
-        // bytecode loop, past any just-executed monitorexit). We must NOT throw from inside the monitor
-        // op itself: that corrupts the synchronized block's exit machinery. The user code location is
-        // taken now, while the thread is still at the action.
-        view.setPendingConflict(new ConflictReport(conflicts, at, UserCodeLocation.current(context)));
+        // Thrown as a guest error from the action itself, the last thing each hook does, so the model's
+        // bookkeeping is done. A caller that must undo something catches it, as monitorenter does to
+        // decline the lock
+        ConflictReport report = new ConflictReport(conflicts, at, UserCodeLocation.current(context));
+        throw context.getMeta().throwExceptionWithMessage(context.getMeta().java_lang_Error, report.message());
     }
-
     @Override
     public Object readField(StaticObject holder, Field field) {
         if (holder.hasVersionedWrite()) {
@@ -234,7 +233,7 @@ public final class LinearMemoryModel implements MemoryModel {
         // unless its push conflicted, then the joiner takes responsibility for the conflict
         Object threadEndConflict = context.getMeta().java_lang_Thread_0threadEndConflict.getHiddenObject(joined, true);
         if (threadEndConflict instanceof ConflictReport report) {
-            view.setPendingConflict(report);
+            throw context.getMeta().throwExceptionWithMessage(context.getMeta().java_lang_Error, report.message());
         }
     }
 
@@ -243,17 +242,20 @@ public final class LinearMemoryModel implements MemoryModel {
         // first mark what the child can now reach, so the push carries it
         Versioning.onSpawn(childThread);
         LinearView view = currentView();
+        // a conflict is thrown before the child's host thread exists, so the child stays unstarted
         handleConflicts(view.push(), view, "spawn");
     }
 
     @Override
     public void onMonitorEnter(StaticObject lock) {
+        // a conflict is thrown, so the acquire declines the lock
         LinearView view = currentView();
         handleConflicts(view.pull(), view, MemoryModel.monitorSyncLabel(context, lock, true));
     }
 
     @Override
     public void onMonitorExit(StaticObject lock) {
+        // a conflict is thrown once the push is done, and the caller releases the lock and raises it where it is safe
         LinearView view = currentView();
         handleConflicts(view.push(), view, MemoryModel.monitorSyncLabel(context, lock, false));
     }
@@ -439,15 +441,5 @@ public final class LinearMemoryModel implements MemoryModel {
         // Class-init acquire: a pull from the global history, which carries every class's init
         LinearView view = currentView();
         handleConflicts(view.pull(), view, "class init");
-    }
-
-    @Override
-    public boolean hasPendingConflict(MemoryView view) {
-        return ((LinearView) view).hasPendingConflict();
-    }
-
-    @Override
-    public ConflictReport takePendingConflict(MemoryView view) {
-        return ((LinearView) view).takePendingConflict();
     }
 }

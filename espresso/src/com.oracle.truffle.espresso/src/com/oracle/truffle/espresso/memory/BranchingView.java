@@ -58,10 +58,4 @@ interface BranchingView extends MemoryView {
 
     /** The thread has finished, so its writes become what a join of it pulls. */
     void end();
-
-    void setPendingConflict(ConflictReport conflict);
-
-    boolean hasPendingConflict();
-
-    ConflictReport takePendingConflict();
 }

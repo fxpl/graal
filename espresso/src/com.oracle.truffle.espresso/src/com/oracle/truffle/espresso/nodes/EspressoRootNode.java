@@ -319,8 +319,12 @@ public abstract class EspressoRootNode extends RootNode implements ContextAccess
     }
 
     final void monitorExit(VirtualFrame frame, StaticObject monitor) {
-        InterpreterToVM.monitorExit(monitor, getMeta());
-        unregisterMonitor(frame, monitor);
+        try {
+            InterpreterToVM.monitorExit(monitor, getMeta());
+        } finally {
+            // the monitor is released even when the exit throws a conflict
+            unregisterMonitor(frame, monitor);
+        }
     }
 
     final void unregisterMonitor(VirtualFrame frame, StaticObject monitor) {

@@ -52,8 +52,6 @@ final class SnapshotView implements BranchingView {
     // this thread's clock before it binds to its state, which from then on holds the thread's clock
     private final VectorClock start;
 
-    private ConflictReport pendingConflict;
-
     // this thread's working copies, with its uncommitted writes marked
     private final Workspace workspace = new Workspace();
 
@@ -285,22 +283,5 @@ final class SnapshotView implements BranchingView {
     public void end() {
         commitStaging();
         ModelEvents.threadClock(clock());
-    }
-
-    @Override
-    public void setPendingConflict(ConflictReport conflict) {
-        this.pendingConflict = conflict;
-    }
-
-    @Override
-    public boolean hasPendingConflict() {
-        return pendingConflict != null;
-    }
-
-    @Override
-    public ConflictReport takePendingConflict() {
-        ConflictReport c = pendingConflict;
-        pendingConflict = null;
-        return c;
     }
 }

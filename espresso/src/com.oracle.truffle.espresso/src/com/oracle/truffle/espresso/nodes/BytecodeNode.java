@@ -335,8 +335,6 @@ import com.oracle.truffle.espresso.impl.Klass;
 import com.oracle.truffle.espresso.impl.Method;
 import com.oracle.truffle.espresso.impl.Method.MethodVersion;
 import com.oracle.truffle.espresso.impl.ObjectKlass;
-import com.oracle.truffle.espresso.memory.MemoryModel;
-import com.oracle.truffle.espresso.memory.MemoryView;
 import com.oracle.truffle.espresso.meta.EspressoError;
 import com.oracle.truffle.espresso.meta.Meta;
 import com.oracle.truffle.espresso.nodes.helper.EspressoReferenceArrayStoreNode;
@@ -469,11 +467,6 @@ public final class BytecodeNode extends AbstractInstrumentableBytecodeNode imple
     private final int throwValueBci;
 
     @CompilationFinal(dimensions = 1) private final int[] branchInfos;
-
-    // Sync-as-Share: whether a versioned memory model is selected, fixed for the run, so each call reads a
-    // field instead of looking the language up by thread.
-    private final boolean versionedMemorySelected;
-
     public BytecodeNode(MethodVersion methodVersion) {
         CompilerAsserts.neverPartOfCompilation();
         Method method = methodVersion.getMethod();
@@ -488,7 +481,6 @@ public final class BytecodeNode extends AbstractInstrumentableBytecodeNode imple
         this.stackOverflowErrorInfo = method.getSOEHandlerInfo();
         this.frameDescriptor = createFrameDescriptor(methodVersion.getMaxLocals(), methodVersion.getMaxStackSize());
         this.noForeignObjects = getLanguage().isImplicitInteropEnabled() ? Truffle.getRuntime().createAssumption("noForeignObjects") : Assumption.ALWAYS_VALID;
-        this.versionedMemorySelected = getLanguage().isVersionedMemorySelected();
         this.implicitExceptionProfile = false;
         this.livenessAnalysis = methodVersion.getLivenessAnalysis();
         /*
@@ -781,12 +773,6 @@ public final class BytecodeNode extends AbstractInstrumentableBytecodeNode imple
             livenessAnalysis.onStart(frame, skipLivenessActions);
         }
 
-        // Sync-as-Share: the pending-conflict check below runs before every bytecode; fetching the model
-        // and this thread's view here, once per call, keeps the thread-local lookup out of the loop (a
-        // frame only ever runs on one thread). Under shared neither is fetched.
-        final MemoryModel memoryModel = versionedMemorySelected ? getMethodContext().getMemoryModel() : null;
-        final MemoryView mmView = versionedMemorySelected ? getLanguage().getThreadLocalState().getMemoryView() : null;
-
         loop: while (true) {
             final int curOpcode = bs.opcode(curBCI);
             EXECUTED_BYTECODES_COUNT.inc();
@@ -805,16 +791,6 @@ public final class BytecodeNode extends AbstractInstrumentableBytecodeNode imple
                      * exceptions.
                      */
                     setBCI(frame, curBCI);
-                }
-
-                if (versionedMemorySelected) {
-                    // Sync-as-Share: raise a conflict detected by the previous synchronisation action
-                    // here, at a safe point (past any just-executed monitorexit), so it propagates as an
-                    // ordinary catchable guest exception. Folds away under shared (PE-constant guard).
-                    if (memoryModel.hasPendingConflict(mmView)) {
-                        setBCI(frame, curBCI);
-                        throw getMeta().throwExceptionWithMessage(getMeta().java_lang_Error, memoryModel.takePendingConflict(mmView).message());
-                    }
                 }
 
                 // @formatter:off
@@ -1379,7 +1355,18 @@ public final class BytecodeNode extends AbstractInstrumentableBytecodeNode imple
                         break;
                     }
                     case MONITORENTER: getRoot().monitorEnter(frame, nullCheck(popObject(frame, top - 1))); break;
-                    case MONITOREXIT : getRoot().monitorExit(frame, nullCheck(popObject(frame, top - 1))); break;
+                    case MONITOREXIT : {
+                        try {
+                            getRoot().monitorExit(frame, nullCheck(popObject(frame, top - 1)));
+                        } catch (EspressoException e) {
+                            // A conflict found by the release, which has happened. It is raised from the
+                            // next bytecode, as javac's catch-all covers this monitorexit and would run it again
+                            curBCI = bs.nextBCI(curBCI);
+                            setBCI(frame, curBCI);
+                            throw e;
+                        }
+                        break;
+                    }
 
                     case WIDE: {
                         int wideOpcode = bs.opcode(curBCI + 1);

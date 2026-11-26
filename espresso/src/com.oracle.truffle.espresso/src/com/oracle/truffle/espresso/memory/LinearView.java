@@ -53,8 +53,6 @@ public final class LinearView implements MemoryView {
     // this thread's working copies, with its uncommitted writes marked
     private final Workspace workspace = new Workspace();
 
-    private ConflictReport pendingConflict;
-
     // Set when the thread starts (or, for the thread that runs main, when versioning is turned on).
     // A read before then would see version 0 regardless of the global history, so accesses assert it.
     private boolean activated;
@@ -93,20 +91,6 @@ public final class LinearView implements MemoryView {
     // written fields plus written array elements, since the last commit (only for the schedule explorer)
     int stagingSize() {
         return workspace.stagedCounts().total();
-    }
-
-    boolean hasPendingConflict() {
-        return pendingConflict != null;
-    }
-
-    void setPendingConflict(ConflictReport conflict) {
-        this.pendingConflict = conflict;
-    }
-
-    ConflictReport takePendingConflict() {
-        ConflictReport c = pendingConflict;
-        pendingConflict = null;
-        return c;
     }
 
     private Object getLastCommittedValue(ObjectNumber number, Field field) {

@@ -132,21 +132,22 @@ public final class Target_java_lang_Thread {
                 if (threadAccess.terminateIfStillborn(self)) {
                     return;
                 }
+                // Seam fires before the publish so it observes the parent's staging about to be handed
+                // to the child (flow-commit detection) and, for the driver, controls order first.
+                context.seam(SyncOp.SPAWN, self);
+                // Sync-as-Share: spawn = the parent publishes its view so the child (which pulls on
+                // start) inherits the parent's pre-spawn writes. Runs on the parent, before the child
+                // starts. No-op/folded under shared; off during JDK bootstrap. Before the host thread is
+                // created, so a conflict thrown here leaves the guest thread unstarted.
+                if (context.isVersionedMemoryEnabled()) {
+                    context.getMemoryModel().onSpawn(self);
+                }
                 Thread hostThread = threadAccess.createJavaThread(self, threadExit, dispatchUncaught);
                 context.getLogger().fine(() -> {
                     String guestName = threadAccess.getThreadName(self);
                     long guestId = threadAccess.getThreadId(self);
                     return String.format("Thread.start0: [HOST:%s, %d], [GUEST:%s, %d]", hostThread.getName(), getThreadId(hostThread), guestName, guestId);
                 });
-                // Seam fires before the publish so it observes the parent's staging about to be handed
-                // to the child (flow-commit detection) and, for the driver, controls order first.
-                context.seam(SyncOp.SPAWN, self);
-                // Sync-as-Share: spawn = the parent publishes its view so the child (which pulls on
-                // start) inherits the parent's pre-spawn writes. Runs on the parent, before the child
-                // starts. No-op/folded under shared; off during JDK bootstrap.
-                if (context.isVersionedMemoryEnabled()) {
-                    context.getMemoryModel().onSpawn(self);
-                }
                 hostThread.start();
             } else {
                 String reason = context.getMultiThreadingDisabledReason();

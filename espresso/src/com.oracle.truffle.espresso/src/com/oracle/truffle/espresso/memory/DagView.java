@@ -60,8 +60,6 @@ public final class DagView implements BranchingView {
     // this thread's working copies, with its uncommitted writes marked
     private final Workspace workspace = new Workspace();
 
-    private ConflictReport pendingConflict; // found by a synchronisation action, raised at the next safe point
-
     // Set when the thread starts (or, for the thread that runs main, when versioning is turned on).
     // A read before then would see version 0 regardless of what the thread inherits, so accesses
     // assert it.
@@ -614,24 +612,5 @@ public final class DagView implements BranchingView {
         storage = createArrayFromHistory(array);
         workspace.addWorkingArray(array, storage);
         return storage;
-    }
-
-    // --- Pending conflict (raised at the bytecode safe point, asked through the model) ---
-
-    @Override
-    public void setPendingConflict(ConflictReport conflict) {
-        this.pendingConflict = conflict;
-    }
-
-    @Override
-    public boolean hasPendingConflict() {
-        return pendingConflict != null;
-    }
-
-    @Override
-    public ConflictReport takePendingConflict() {
-        ConflictReport c = pendingConflict;
-        pendingConflict = null;
-        return c;
     }
 }

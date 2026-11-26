@@ -409,7 +409,16 @@ public final class InterpreterToVM extends ContextAccessImpl {
             // Sync-as-Share: lock = pull. After acquiring, bring in the previous holder's writes and
             // conflict-check this thread's staged writes. Folds away under shared;
             // off during JDK bootstrap.
-            context.getMemoryModel().onMonitorEnter(obj);
+            try {
+                context.getMemoryModel().onMonitorEnter(obj);
+            } catch (EspressoException e) {
+                // A conflicting acquire declines the lock. It is let go without a push, so the lock
+                // keeps what it held, and the exception leaves the monitorenter itself, which the
+                // block's handler does not cover
+                context.getLanguage().getThreadLocalState().unblockContinuationSuspension();
+                monitorUnsafeExit(lock);
+                throw e;
+            }
         }
         context.seam(SyncOp.MONITOR_ENTER, obj);
     }
@@ -454,7 +463,14 @@ public final class InterpreterToVM extends ContextAccessImpl {
         if (meta.getContext().isVersionedMemoryEnabled() && Versioning.isShared(obj)) {
             // Sync-as-Share: unlock = push. Push this thread's writes while still holding the lock (may
             // raise a conflict). Folds away under shared; off during JDK bootstrap.
-            meta.getContext().getMemoryModel().onMonitorExit(obj);
+            try {
+                meta.getContext().getMemoryModel().onMonitorExit(obj);
+            } catch (EspressoException e) {
+                // the release still happens, and the caller decides where the conflict is raised
+                meta.getContext().getLanguage().getThreadLocalState().unblockContinuationSuspension();
+                monitorUnsafeExit(lock);
+                throw e;
+            }
         }
         meta.getContext().getLanguage().getThreadLocalState().unblockContinuationSuspension();
         monitorUnsafeExit(lock);
