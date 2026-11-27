@@ -159,11 +159,6 @@ final class SnapshotView implements BranchingView {
         return working;
     }
 
-    @Override
-    public int pendingWriteCount() {
-        return workspace.stagedCounts().total();
-    }
-
     /** Turn staged writes into a new commit on this thread's branch (no-op if nothing staged). */
     private void commitStaging() {
         // The staged fields of each live object, plus the staged elements of each live array, which are then

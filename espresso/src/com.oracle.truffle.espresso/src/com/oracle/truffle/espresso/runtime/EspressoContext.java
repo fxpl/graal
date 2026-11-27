@@ -110,12 +110,6 @@ import com.oracle.truffle.espresso.memory.ClockFactory;
 import com.oracle.truffle.espresso.memory.LinearMemoryModel;
 import com.oracle.truffle.espresso.memory.MemoryModel;
 import com.oracle.truffle.espresso.memory.SharedMemoryModel;
-import com.oracle.truffle.espresso.scheduler.NullScheduler;
-import com.oracle.truffle.espresso.scheduler.RecordingScheduler;
-import com.oracle.truffle.espresso.scheduler.ReplayScheduler;
-import com.oracle.truffle.espresso.scheduler.Scheduler;
-import com.oracle.truffle.espresso.scheduler.SyncOp;
-import com.oracle.truffle.espresso.scheduler.TracingScheduler;
 import com.oracle.truffle.espresso.meta.EspressoError;
 import com.oracle.truffle.espresso.meta.Meta;
 import com.oracle.truffle.espresso.nodes.interop.EspressoForeignProxyGenerator;
@@ -207,7 +201,6 @@ public final class EspressoContext implements RuntimeAccess<Klass, Method, Field
     @CompilationFinal private JniEnv jniEnv;
     @CompilationFinal private InterpreterToVM interpreterToVM;
     @CompilationFinal private MemoryModel memoryModel;
-    @CompilationFinal private Scheduler scheduler;
     @CompilationFinal private JImageLibrary jimageLibrary;
     @CompilationFinal private EspressoProperties vmProperties;
     @CompilationFinal private AgentLibraries agents;
@@ -375,9 +368,6 @@ public final class EspressoContext implements RuntimeAccess<Klass, Method, Field
         // Turn versioning on now, so user code (from main onward) is versioned while the JDK bootstrap
         // is not. No-op under shared.
         getMemoryModel().activate();
-        // The schedule explorer activates later, at the user-main boundary (BeginUserCodeNode, fired
-        // by the launcher right before invoking main), so a programmer sees only seams from main
-        // onward — not the class-loading and reflective-launch machinery. See BeginUserCodeNode.
 
         if (EspressoOptions.CDS.getValue(getEnv().getOptions()) == XShareOption.dump) {
             CDSSupport cds = getCDS();
@@ -474,23 +464,6 @@ public final class EspressoContext implements RuntimeAccess<Klass, Method, Field
                     break;
                 default:
                     throw EspressoError.shouldNotReachHere("Unknown memory model: " + getLanguage().getMemoryModelMode());
-            }
-
-            // Schedule explorer (independent of the memory model). Observes/controls the order threads
-            // pass through synchronization seams; folds away under OFF. Driving (record/replay) is a
-            // distinct axis and takes precedence over observation when both are set.
-            if (getLanguage().isScheduleDriveEnabled()) {
-                this.scheduler = switch (getLanguage().getScheduleDriveMode()) {
-                    case RECORD -> new RecordingScheduler(getLanguage().getScheduleFile());
-                    case REPLAY -> new ReplayScheduler(getLanguage().getScheduleFile());
-                    case OFF -> NullScheduler.INSTANCE;   // unreachable (isScheduleDriveEnabled)
-                };
-            } else {
-                this.scheduler = switch (getLanguage().getScheduleExploreMode()) {
-                    case OFF -> NullScheduler.INSTANCE;
-                    case SUMMARY -> new TracingScheduler(TracingScheduler.Mode.SUMMARY, this);
-                    case TRACE -> new TracingScheduler(TracingScheduler.Mode.TRACE, this);
-                };
             }
 
             nativeAccess = spawnNativeAccess();
@@ -955,35 +928,6 @@ public final class EspressoContext implements RuntimeAccess<Klass, Method, Field
         return getLanguage().isVersionedMemorySelected() && memoryModel.isActive();
     }
 
-    public Scheduler getScheduler() {
-        return scheduler;
-    }
-
-    /**
-     * Announce a synchronization seam to the schedule explorer. The guard reads as a
-     * partial-evaluation constant, so this folds away entirely when {@code --java.ScheduleExplore=off}
-     * (the default). Called from the seam sites in InterpreterToVM / VM / Unsafe / Thread /
-     * GuestRunnable.
-     */
-    public void seam(SyncOp op, StaticObject subject) {
-        if ((getLanguage().isScheduleExploreEnabled() || getLanguage().isScheduleDriveEnabled()) && scheduler.isActive()) {
-            // Feed the scheduler the model's write count rather than let it reach into the model — keeps
-            // order (scheduler) and visibility (model) independent (design/schedule-explorer.md §6). A
-            // release seam fires before the model's release, so it sees the writes about to be released;
-            // an acquire seam fires after the model's acquire, so it sees what that acquire brought in. 0
-            // under shared and at every other op.
-            int writes = 0;
-            if (isVersionedMemoryEnabled()) {
-                if (op.isRelease()) {
-                    writes = memoryModel.pendingWriteCount();
-                } else if (op.isAcquire()) {
-                    writes = memoryModel.acquiredWriteCount();
-                }
-            }
-            scheduler.atSeam(op, subject, writes);
-        }
-    }
-
     public VM getVM() {
         return vm;
     }
@@ -1072,9 +1016,6 @@ public final class EspressoContext implements RuntimeAccess<Klass, Method, Field
         }
         if (memoryModel != null) {
             memoryModel.dispose();
-        }
-        if (getLanguage().isScheduleExploreEnabled() || getLanguage().isScheduleDriveEnabled()) {
-            scheduler.report();
         }
     }
 

@@ -119,11 +119,6 @@ public final class DagView implements BranchingView {
     }
 
     @Override
-    public int pendingWriteCount() {
-        return workspace.stagedCounts().total();
-    }
-
-    @Override
     public void writeField(StaticObject holder, Field field, Object value) {
         assert activated : "a write through a view before its thread started";
         workspace.writeField(holder, field, value);

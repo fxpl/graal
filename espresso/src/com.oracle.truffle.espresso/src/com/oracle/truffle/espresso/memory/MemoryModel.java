@@ -309,34 +309,6 @@ public interface MemoryModel {
     default void dispose() {
     }
 
-    // --- Scheduler introspection (read-only; used by the schedule explorer, not the hot path) ---
-
-    /**
-     * Number of writes the calling thread has staged but not yet published. A release-type seam
-     * (monitor exit, thread end, spawn, wait-release, volatile write) is a <em>flow-commit</em> —
-     * a seam that actually publishes something and can therefore change another thread's view — iff
-     * this is {@code > 0}. A release with nothing staged commits nothing, so its ordering relative to
-     * other threads is provably irrelevant under Sync-as-Share (the isolation property). The schedule
-     * explorer uses this to reduce the raw seam stream to the seams worth driving; see
-     * {@code design/schedule-explorer.md} &sect;3a. Returns {@code 0} for {@link SharedMemoryModel}
-     * and whenever the calling thread has no view yet.
-     */
-    default int pendingWriteCount() {
-        return 0;
-    }
-
-    /**
-     * The number of writes the calling thread's most recent acquire ({@link #onMonitorEnter} or
-     * {@link #onThreadBegin}) made visible to it: the total of the released writes of every release that
-     * acquire brought in. At thread start that is everything the parent could see (branching) or
-     * everything in the global history (linear).
-     * Read by the schedule explorer right after the acquire, for its {@code ACQUIRED(n)} tag. Returns
-     * {@code 0} for {@link SharedMemoryModel} and whenever the calling thread has no view yet.
-     */
-    default int acquiredWriteCount() {
-        return 0;
-    }
-
     /**
      * A human label for the sync point a monitor op represents, for conflict diagnostics. A monitor op
      * whose subject is a {@code Thread} object <em>is</em> a {@code join} — {@link Thread#join} is

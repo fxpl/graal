@@ -44,7 +44,6 @@ import com.oracle.truffle.espresso.impl.Klass;
 import com.oracle.truffle.espresso.meta.Meta;
 import com.oracle.truffle.espresso.runtime.EspressoContext;
 import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
-import com.oracle.truffle.espresso.scheduler.SyncOp;
 import com.oracle.truffle.espresso.substitutions.EspressoSubstitutions;
 import com.oracle.truffle.espresso.substitutions.Inject;
 import com.oracle.truffle.espresso.substitutions.JavaType;
@@ -132,9 +131,6 @@ public final class Target_java_lang_Thread {
                 if (threadAccess.terminateIfStillborn(self)) {
                     return;
                 }
-                // Seam fires before the publish so it observes the parent's staging about to be handed
-                // to the child (flow-commit detection) and, for the driver, controls order first.
-                context.seam(SyncOp.SPAWN, self);
                 // Sync-as-Share: spawn = the parent publishes its view so the child (which pulls on
                 // start) inherits the parent's pre-spawn writes. Runs on the parent, before the child
                 // starts. No-op/folded under shared; off during JDK bootstrap. Before the host thread is
@@ -252,7 +248,6 @@ public final class Target_java_lang_Thread {
             unit = TimeUnit.MILLISECONDS;
         }
         StaticObject thread = meta.getContext().getCurrentPlatformThread();
-        meta.getContext().seam(SyncOp.SLEEP, StaticObject.NULL);
         Transition transition = Transition.transition(TIMED_SLEEPING, location);
         try {
             meta.getContext().getBlockingSupport().sleep(unit.toNanos(amount), location);

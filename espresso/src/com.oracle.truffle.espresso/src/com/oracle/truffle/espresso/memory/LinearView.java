@@ -88,11 +88,6 @@ public final class LinearView implements MemoryView {
         return !workspace.hasStaged();
     }
 
-    // written fields plus written array elements, since the last commit (only for the schedule explorer)
-    int stagingSize() {
-        return workspace.stagedCounts().total();
-    }
-
     private Object getLastCommittedValue(ObjectNumber number, Field field) {
         Commit c = state().get();
         int visited = 0;

@@ -47,9 +47,6 @@ interface BranchingView extends MemoryView {
     /** The storage to write elements {@code [from, to)} of {@code array} to. */
     Object arrayForWrite(StaticObject array, int from, int to);
 
-    /** Writes made since this view last pushed or pulled, for the schedule explorer. */
-    int pendingWriteCount();
-
     /** Merge in what {@code from} holds, reporting the locations both sides wrote with no order between them. */
     ConflictingLocations pull(SyncState<?> from);
 

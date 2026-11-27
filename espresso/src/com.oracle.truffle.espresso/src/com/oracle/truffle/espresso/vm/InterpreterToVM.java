@@ -58,7 +58,6 @@ import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
 import com.oracle.truffle.espresso.substitutions.JavaType;
 import com.oracle.truffle.espresso.substitutions.Throws;
 import com.oracle.truffle.espresso.substitutions.standard.Target_java_lang_Thread;
-import com.oracle.truffle.espresso.scheduler.SyncOp;
 import com.oracle.truffle.espresso.threads.Transition;
 
 public final class InterpreterToVM extends ContextAccessImpl {
@@ -420,7 +419,6 @@ public final class InterpreterToVM extends ContextAccessImpl {
                 throw e;
             }
         }
-        context.seam(SyncOp.MONITOR_ENTER, obj);
     }
 
     @TruffleBoundary
@@ -457,9 +455,6 @@ public final class InterpreterToVM extends ContextAccessImpl {
             // Espresso has its own monitor handling.
             throw meta.throwException(meta.java_lang_IllegalMonitorStateException);
         }
-        // Seam fires before the publish so it observes the staging about to be pushed (flow-commit
-        // detection) and, for the driver, controls order before the release takes effect.
-        meta.getContext().seam(SyncOp.MONITOR_EXIT, obj);
         if (meta.getContext().isVersionedMemoryEnabled() && Versioning.isShared(obj)) {
             // Sync-as-Share: unlock = push. Push this thread's writes while still holding the lock (may
             // raise a conflict). Folds away under shared; off during JDK bootstrap.

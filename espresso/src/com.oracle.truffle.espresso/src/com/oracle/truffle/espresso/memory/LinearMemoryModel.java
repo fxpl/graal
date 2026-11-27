@@ -140,12 +140,6 @@ public final class LinearMemoryModel implements MemoryModel {
         return (LinearView) context.getLanguage().getThreadLocalState().getMemoryView();
     }
 
-    @Override
-    public int pendingWriteCount() {
-        MemoryView v = context.getLanguage().getThreadLocalState().peekMemoryView();
-        return v == null ? 0 : ((LinearView) v).stagingSize();
-    }
-
     private void handleConflicts(ConflictingLocations conflicts, LinearView view, String at) {
         if (conflicts.isEmpty()) {
             return;

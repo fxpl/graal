@@ -178,12 +178,6 @@ public final class BranchingMemoryModel implements MemoryModel {
         return newThreadSyncState(thread);
     }
 
-    @Override
-    public int pendingWriteCount() {
-        MemoryView v = context.getLanguage().getThreadLocalState().peekMemoryView();
-        return v == null ? 0 : ((BranchingView) v).pendingWriteCount();
-    }
-
     // --- Ordinary field / array access: stage and read on the calling thread's view. ---
 
     @Override
