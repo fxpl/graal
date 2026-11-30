@@ -20,7 +20,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.workspace;
 
 import java.lang.reflect.Array;
 import java.util.BitSet;
@@ -70,6 +70,11 @@ public final class ArrayChanges implements ObjectChanges {
 
   public BitSet written() {
       return written;
+  }
+
+  /** The written elements' values, the rest left at their defaults, which must not be modified. */
+  public Object values() {
+      return changes;
   }
 
   public void applyTo(Object storage) {

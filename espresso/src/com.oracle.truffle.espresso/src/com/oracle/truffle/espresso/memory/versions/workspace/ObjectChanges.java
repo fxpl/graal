@@ -20,28 +20,21 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.workspace;
 
 /**
- * A logical clock kept by each thread and stored on each sync state, so a pull can sometimes tell it already
- * has what the sync state holds without walking the graph. Immutable: each operation returns a new clock,
- * as a clock handed to a sync state must not change after.
+ * The writes one commit made to one object: to its fields, or, for an array, to its elements. An
+ * object is always the same kind, so two changes for the same object are always the same kind.
  */
-public interface Clock {
+public sealed interface ObjectChanges permits FieldChanges, ArrayChanges {
 
-    /** The clock after one more event on this thread, a commit, a fold or a move of the head. */
-    Clock tick();
+    // A new ObjectChanges holding the writes of older and of these, these winning where both wrote.
+    // Neither is modified, as other threads may be reading them.
+    ObjectChanges createFoldWithOlder(ObjectChanges older);
 
-    /** A clock at least as late as this one and {@code theirs}, for a pull. */
-    Clock join(Clock theirs);
+    // Fold newer's writes into these, in place. Only on a commit exclusive to its one referrer.
+    void putAll(ObjectChanges newer);
 
-    /**
-     * Whether the event this clock marks, its owner's state when it was taken, happens before the point
-     * {@code other} marks. False means not shown to: a clock may know less than the graph does, and then
-     * the caller walks.
-     */
-    boolean happensBefore(Clock other);
-
-    /** How many counters this clock holds, which every tick copies and every join and comparison walks. */
-    int entries();
+    // The number of locations written, for the stats.
+    long writeCount();
 }

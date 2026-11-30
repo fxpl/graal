@@ -20,18 +20,23 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.workspace;
 
-/**
- * What a {@link Snapshot} holds for one object: its latest writes, each stamped with the epoch of the
- * commit that made it, so a merge can tell which of two writes to a location another thread has seen.
- * Immutable, as snapshots share them.
- */
-public sealed interface StampedChanges permits StampedFieldChanges, StampedArrayChanges {
+import java.lang.ref.ReferenceQueue;
+import java.lang.ref.WeakReference;
 
-    /** New changes holding these writes updated with {@code newer}'s, newer winning where both wrote. Neither is modified. */
-    StampedChanges updateWith(StampedChanges newer);
+import com.oracle.truffle.espresso.memory.ObjectNumber;
+import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
 
-    /** These writes without their epochs, copied, as changes a workspace can apply. */
-    ObjectChanges toChanges();
+// a working object's or array's reference to its object, queued when the object dies
+// weak rather than phantom so a commit can reach the object, which has no finalizer, so it is
+// queued at the same point either way
+class WorkspaceReference extends WeakReference<StaticObject> {
+
+    final ObjectNumber number;
+
+    WorkspaceReference(StaticObject referent, ObjectNumber number, ReferenceQueue<StaticObject> queue) {
+        super(referent, queue);
+        this.number = number;
+    }
 }

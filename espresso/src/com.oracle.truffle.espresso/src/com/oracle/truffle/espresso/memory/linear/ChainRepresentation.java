@@ -28,10 +28,10 @@ import java.util.function.Supplier;
 
 import com.oracle.truffle.espresso.memory.ObjectNumber;
 import com.oracle.truffle.espresso.memory.SyncState;
-import com.oracle.truffle.espresso.memory.versions.ClockFactory;
-import com.oracle.truffle.espresso.memory.versions.Commit;
-import com.oracle.truffle.espresso.memory.versions.CommitStats;
-import com.oracle.truffle.espresso.memory.versions.CommitSyncState;
+import com.oracle.truffle.espresso.memory.versions.clock.ClockFactory;
+import com.oracle.truffle.espresso.memory.versions.commit.Commit;
+import com.oracle.truffle.espresso.memory.versions.commit.CommitStats;
+import com.oracle.truffle.espresso.memory.versions.commit.CommitSyncState;
 
 /**
  * The linear model's history kept as a chain of reference-counted {@link Commit}s, each thread on a

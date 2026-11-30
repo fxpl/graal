@@ -32,35 +32,36 @@ import java.util.concurrent.TimeUnit;
 
 import com.oracle.truffle.espresso.memory.ModelEvents;
 import com.oracle.truffle.espresso.memory.SyncState;
+import com.oracle.truffle.espresso.memory.versions.clock.Clock;
 
 import jdk.jfr.FlightRecorder;
 
 /**
  * What a representation's sync states hold, sampled while the model runs and reported once as the context
  * closes. The sample and the report are the same for every representation up to what its versions are, which
- * the subclass adds ({@link CommitStats}, {@link SnapshotStats}). What happens during the run is reported as
+ * the subclass adds ({@link com.oracle.truffle.espresso.memory.versions.commit.CommitStats}, {@link com.oracle.truffle.espresso.memory.versions.snapshot.SnapshotStats}). What happens during the run is reported as
  * it happens, by {@link ModelEvents}. One per representation, which starts the sampling and asks for the report.
  *
  * @param <V> the versions the sync states hold
  * @param <S> the sync states
  */
-abstract class VersionStats<V, S extends VersionedSyncState<V, ?>> {
+public abstract class VersionStats<V, S extends VersionedSyncState<V, ?>> {
 
     // the hook a recording calls at the Sample event's period, registered while the model runs
     private final Runnable sampler = this::sample;
 
     /** The sync states still alive, copied, so the caller reads them while guest threads keep making more. */
-    abstract List<S> liveStates();
+    protected abstract List<S> liveStates();
 
     /** Add what is particular to these versions to {@code e}, from the distinct versions the live states hold. */
-    void addToSample(Set<V> versions, ModelEvents.Sample e) {
+    protected void addToSample(Set<V> versions, ModelEvents.Sample e) {
     }
 
     /** Whether a recording or a dump asks for the end of run report, which is costly enough to skip otherwise. */
-    abstract boolean isReported();
+    protected abstract boolean isReported();
 
     /** Emit the end of run report, once every dead owner's sync state has let go of its version. */
-    abstract void emitReport();
+    protected abstract void emitReport();
 
     /** Emit a {@link ModelEvents.Sample} at the period a recording sets, until {@link #stopSampling}. */
     public final void startSampling() {

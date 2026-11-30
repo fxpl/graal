@@ -20,7 +20,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.workspace;
 
 import java.lang.ref.WeakReference;
 
@@ -52,7 +52,7 @@ public final class ValueVersion extends WeakReference<StaticObject> {
     }
 
     /** The reference {@code held} stands for, a reference array's element as {@link #wrap} took it. */
-    static StaticObject unwrapReference(Object held) {
+    public static StaticObject unwrapReference(Object held) {
         if (held instanceof ValueVersion version) {
             return version.value();
         }

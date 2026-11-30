@@ -23,12 +23,13 @@
 package com.oracle.truffle.espresso.memory.versions;
 
 import com.oracle.truffle.espresso.memory.SyncState;
+import com.oracle.truffle.espresso.memory.versions.clock.Clock;
 
 /**
  * A sync state as a representation keeps it, holding a version of type {@code V} and the clock, of type
- * {@code C}, of the thread that last set it ({@link CommitSyncState}, {@link SnapshotSyncState}).
+ * {@code C}, of the thread that last set it ({@link com.oracle.truffle.espresso.memory.versions.commit.CommitSyncState}, {@link com.oracle.truffle.espresso.memory.versions.snapshot.SnapshotSyncState}).
  */
-abstract class VersionedSyncState<V, C extends Clock> extends SyncState<V> {
+public abstract class VersionedSyncState<V, C extends Clock> extends SyncState<V> {
 
     // the version every state of this kind holds before anything is released to it
     private final V starting;
@@ -47,13 +48,13 @@ abstract class VersionedSyncState<V, C extends Clock> extends SyncState<V> {
         clock = next;
     }
 
-    VersionedSyncState(Kind kind, V starting) {
+    protected VersionedSyncState(Kind kind, V starting) {
         super(kind);
         this.starting = starting;
     }
 
     /** Whether {@code version}, read from this state, is the one it started with, nothing yet released to it. */
-    final boolean isStarting(V version) {
+    public final boolean isStarting(V version) {
         return version == starting;
     }
 }

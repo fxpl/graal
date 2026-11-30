@@ -20,11 +20,14 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.snapshot;
 
 import java.lang.reflect.Array;
 import java.util.BitSet;
 
+import com.oracle.truffle.espresso.memory.versions.clock.Epoch;
+import com.oracle.truffle.espresso.memory.versions.workspace.ArrayChanges;
+import com.oracle.truffle.espresso.memory.versions.workspace.ValueVersion;
 import com.oracle.truffle.espresso.meta.EspressoError;
 import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
 
@@ -43,14 +46,14 @@ public final class StampedArrayChanges implements StampedChanges {
 
     /** The written elements of {@code changes}, each stamped with {@code epoch}, the epoch of the commit making them. */
     public static StampedArrayChanges of(ArrayChanges changes, Epoch epoch) {
-        int length = Array.getLength(changes.changes);
-        Object values = Array.newInstance(changes.changes.getClass().getComponentType(), length);
+        int length = Array.getLength(changes.values());
+        Object values = Array.newInstance(changes.values().getClass().getComponentType(), length);
         Epoch[] epochs = new Epoch[length];
         BitSet written = changes.written();
         for (int i = written.nextSetBit(0); i >= 0; i = written.nextSetBit(i + 1)) {
             epochs[i] = epoch;
         }
-        copyWritten(epochs, changes.changes, values);
+        copyWritten(epochs, changes.values(), values);
         return new StampedArrayChanges(values, epochs);
     }
 

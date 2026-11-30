@@ -20,7 +20,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.commit;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -41,6 +41,7 @@ import java.util.WeakHashMap;
 import com.oracle.truffle.espresso.memory.ModelEvents;
 import com.oracle.truffle.espresso.memory.SyncState;
 import com.oracle.truffle.espresso.memory.SyncStateNames;
+import com.oracle.truffle.espresso.memory.versions.VersionStats;
 
 /**
  * The stats of a representation that keeps its versions as reference-counted {@link Commit}s. The report
@@ -84,19 +85,19 @@ public final class CommitStats extends VersionStats<Commit, CommitSyncState> {
     }
 
     @Override
-    List<CommitSyncState> liveStates() {
+    protected List<CommitSyncState> liveStates() {
         synchronized (CommitSyncState.ALL) {
             return new ArrayList<>(CommitSyncState.ALL);
         }
     }
 
     @Override
-    boolean isReported() {
+    protected boolean isReported() {
         return new ModelEvents.SyncStates().isEnabled() || new ModelEvents.LiveGraph().isEnabled() || GRAPH_PATH != null;
     }
 
     @Override
-    void emitReport() {
+    protected void emitReport() {
         emitSyncStates();
         Reachable reachable = Reachable.walk();
         emitLiveGraph(reachable);

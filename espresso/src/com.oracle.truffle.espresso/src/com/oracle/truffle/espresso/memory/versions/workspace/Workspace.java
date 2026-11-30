@@ -20,7 +20,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.workspace;
 
 import java.lang.ref.Reference;
 import java.lang.ref.ReferenceQueue;

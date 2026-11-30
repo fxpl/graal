@@ -20,7 +20,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.clock;
 
 /**
  * A vector clock: one entry per thread, the number of that thread's events this clock has seen. Unlike an

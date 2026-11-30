@@ -20,7 +20,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.commit;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
@@ -34,6 +34,9 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import com.oracle.truffle.espresso.memory.ModelEvents;
 import com.oracle.truffle.espresso.memory.ObjectNumber;
+import com.oracle.truffle.espresso.memory.versions.clock.Clock;
+import com.oracle.truffle.espresso.memory.versions.workspace.FieldChanges;
+import com.oracle.truffle.espresso.memory.versions.workspace.ObjectChanges;
 
 /**
  * A node in the branching model's commit DAG (the prototype's {@code branching::Commit}).
@@ -135,7 +138,7 @@ public class Commit {
 
     /**
      * The only way a thread makes or folds into a commit. Each view owns one, given its thread's first clock by
-     * the model's {@link ClockFactory}, and it keeps that clock, ticked on every commit, fold and merge the thread makes. The clock belongs
+     * the model's {@link com.oracle.truffle.espresso.memory.versions.clock.ClockFactory}, and it keeps that clock, ticked on every commit, fold and merge the thread makes. The clock belongs
      * to the thread, not to its head, which may be a commit another thread made. Used only by its owning
      * thread, so the clock needs no synchronisation.
      */

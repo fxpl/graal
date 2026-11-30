@@ -28,9 +28,9 @@ import java.util.function.Supplier;
 
 import com.oracle.truffle.espresso.memory.ObjectNumber;
 import com.oracle.truffle.espresso.memory.SyncState;
-import com.oracle.truffle.espresso.memory.versions.SnapshotStats;
-import com.oracle.truffle.espresso.memory.versions.SnapshotSyncState;
-import com.oracle.truffle.espresso.memory.versions.VectorClock;
+import com.oracle.truffle.espresso.memory.versions.clock.VectorClock;
+import com.oracle.truffle.espresso.memory.versions.snapshot.SnapshotStats;
+import com.oracle.truffle.espresso.memory.versions.snapshot.SnapshotSyncState;
 
 /**
  * The branching model's versions kept as snapshots: each sync state holds a snapshot of every versioned

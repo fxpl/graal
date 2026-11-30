@@ -20,11 +20,14 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.commit;
 
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
+
+import com.oracle.truffle.espresso.memory.versions.VersionedSyncState;
+import com.oracle.truffle.espresso.memory.versions.clock.Clock;
 
 /**
  * A sync state holding a {@link Commit}. In branching a pull merges this commit into the acting thread

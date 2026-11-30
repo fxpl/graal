@@ -42,7 +42,7 @@ import com.oracle.truffle.espresso.memory.SyncState;
 import com.oracle.truffle.espresso.memory.SyncStateNames;
 import com.oracle.truffle.espresso.memory.UserCodeLocation;
 import com.oracle.truffle.espresso.memory.Versioning;
-import com.oracle.truffle.espresso.memory.versions.ClockFactory;
+import com.oracle.truffle.espresso.memory.versions.clock.ClockFactory;
 import com.oracle.truffle.espresso.runtime.EspressoContext;
 import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
 

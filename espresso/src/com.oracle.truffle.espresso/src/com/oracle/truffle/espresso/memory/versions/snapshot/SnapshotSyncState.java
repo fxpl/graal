@@ -20,13 +20,15 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.snapshot;
 
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
 import com.oracle.truffle.espresso.memory.ModelEvents;
+import com.oracle.truffle.espresso.memory.versions.VersionedSyncState;
+import com.oracle.truffle.espresso.memory.versions.clock.VectorClock;
 
 /**
  * A sync state holding a {@link Snapshot}. Snapshots are immutable and nothing counts references to

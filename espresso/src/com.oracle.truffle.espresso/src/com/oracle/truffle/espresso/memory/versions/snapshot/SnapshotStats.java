@@ -20,7 +20,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.snapshot;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Set;
 
 import com.oracle.truffle.espresso.memory.ModelEvents;
+import com.oracle.truffle.espresso.memory.versions.VersionStats;
 
 /**
  * The stats of a representation that keeps its versions as {@link Snapshot}s: how many snapshots the sync
@@ -37,7 +38,7 @@ import com.oracle.truffle.espresso.memory.ModelEvents;
 public final class SnapshotStats extends VersionStats<Snapshot, SnapshotSyncState> {
 
     @Override
-    List<SnapshotSyncState> liveStates() {
+    protected List<SnapshotSyncState> liveStates() {
         synchronized (SnapshotSyncState.ALL) {
             return new ArrayList<>(SnapshotSyncState.ALL);
         }
@@ -45,7 +46,7 @@ public final class SnapshotStats extends VersionStats<Snapshot, SnapshotSyncStat
 
     // the snapshots' entries, and their nodes with a node shared by several snapshots counted once
     @Override
-    void addToSample(Set<Snapshot> versions, ModelEvents.Sample e) {
+    protected void addToSample(Set<Snapshot> versions, ModelEvents.Sample e) {
         Set<Object> nodes = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Snapshot snapshot : versions) {
             e.snapshotEntries += snapshot.size();
@@ -55,12 +56,12 @@ public final class SnapshotStats extends VersionStats<Snapshot, SnapshotSyncStat
     }
 
     @Override
-    boolean isReported() {
+    protected boolean isReported() {
         return new ModelEvents.Snapshots().isEnabled();
     }
 
     @Override
-    void emitReport() {
+    protected void emitReport() {
         ModelEvents.Snapshots e = new ModelEvents.Snapshots();
         List<SnapshotSyncState> states = liveStates();
         // a snapshot held by several states counts once, and a node shared by several snapshots counts once

@@ -20,7 +20,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.workspace;
 
 import java.util.BitSet;
 import java.util.function.BiConsumer;
@@ -102,7 +102,7 @@ public final class FieldChanges implements ObjectChanges {
     }
 
     /** Each written field with its value, in slot order. */
-    void forEachWritten(BiConsumer<Field, Object> action) {
+    public void forEachWritten(BiConsumer<Field, Object> action) {
         for (int slot = 0; slot < values.length; slot++) {
             if (values[slot] != null) {
                 action.accept(table[slot], values[slot]);

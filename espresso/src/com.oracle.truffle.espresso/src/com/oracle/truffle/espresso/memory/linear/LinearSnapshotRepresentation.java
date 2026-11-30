@@ -28,9 +28,9 @@ import java.util.function.Supplier;
 
 import com.oracle.truffle.espresso.memory.ObjectNumber;
 import com.oracle.truffle.espresso.memory.SyncState;
-import com.oracle.truffle.espresso.memory.versions.Epoch;
-import com.oracle.truffle.espresso.memory.versions.SnapshotStats;
-import com.oracle.truffle.espresso.memory.versions.SnapshotSyncState;
+import com.oracle.truffle.espresso.memory.versions.clock.Epoch;
+import com.oracle.truffle.espresso.memory.versions.snapshot.SnapshotStats;
+import com.oracle.truffle.espresso.memory.versions.snapshot.SnapshotSyncState;
 
 /**
  * The linear model's history kept as snapshots: the global head is a snapshot of every versioned object's

@@ -20,9 +20,11 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.snapshot;
 
 import com.oracle.truffle.espresso.impl.Field;
+import com.oracle.truffle.espresso.memory.versions.clock.Epoch;
+import com.oracle.truffle.espresso.memory.versions.workspace.FieldChanges;
 import com.oracle.truffle.espresso.meta.EspressoError;
 
 /**

@@ -45,16 +45,16 @@ import com.oracle.truffle.espresso.memory.ModelEvents;
 import com.oracle.truffle.espresso.memory.ModelEvents.MergeOutcome;
 import com.oracle.truffle.espresso.memory.ObjectNumber;
 import com.oracle.truffle.espresso.memory.SyncState;
-import com.oracle.truffle.espresso.memory.versions.ArrayChanges;
-import com.oracle.truffle.espresso.memory.versions.Commit;
-import com.oracle.truffle.espresso.memory.versions.CommitStats;
-import com.oracle.truffle.espresso.memory.versions.CommitSyncState;
-import com.oracle.truffle.espresso.memory.versions.FieldChanges;
-import com.oracle.truffle.espresso.memory.versions.ObjectChanges;
-import com.oracle.truffle.espresso.memory.versions.RefCountAbsorption;
-import com.oracle.truffle.espresso.memory.versions.SeenSetCompression;
-import com.oracle.truffle.espresso.memory.versions.ValueVersion;
-import com.oracle.truffle.espresso.memory.versions.Workspace;
+import com.oracle.truffle.espresso.memory.versions.commit.Commit;
+import com.oracle.truffle.espresso.memory.versions.commit.CommitStats;
+import com.oracle.truffle.espresso.memory.versions.commit.CommitSyncState;
+import com.oracle.truffle.espresso.memory.versions.commit.RefCountAbsorption;
+import com.oracle.truffle.espresso.memory.versions.commit.SeenSetCompression;
+import com.oracle.truffle.espresso.memory.versions.workspace.ArrayChanges;
+import com.oracle.truffle.espresso.memory.versions.workspace.FieldChanges;
+import com.oracle.truffle.espresso.memory.versions.workspace.ObjectChanges;
+import com.oracle.truffle.espresso.memory.versions.workspace.ValueVersion;
+import com.oracle.truffle.espresso.memory.versions.workspace.Workspace;
 import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
 
 /**

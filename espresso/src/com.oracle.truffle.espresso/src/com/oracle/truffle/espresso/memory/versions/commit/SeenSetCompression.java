@@ -20,7 +20,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.commit;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import com.oracle.truffle.espresso.memory.ModelEvents;
 import com.oracle.truffle.espresso.memory.ObjectNumber;
+import com.oracle.truffle.espresso.memory.versions.workspace.ObjectChanges;
 
 /**
  * Builds every commit's seen set from the states holding commits, then collapses each region of

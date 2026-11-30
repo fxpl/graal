@@ -20,27 +20,20 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.snapshot;
 
-import java.util.BitSet;
+import com.oracle.truffle.espresso.memory.versions.workspace.ObjectChanges;
 
 /**
- * A view's copy of a versioned array: its contents as the view sees them, and the indices written
- * since the view last committed.
+ * What a {@link Snapshot} holds for one object: its latest writes, each stamped with the epoch of the
+ * commit that made it, so a merge can tell which of two writes to a location another thread has seen.
+ * Immutable, as snapshots share them.
  */
-final class WorkingArray {
+public sealed interface StampedChanges permits StampedFieldChanges, StampedArrayChanges {
 
-    final Object storage;
-    final BitSet written = new BitSet();
-    // the array this is a copy of, held weakly, queued when it dies so this copy is dropped
-    final WorkspaceReference object;
+    /** New changes holding these writes updated with {@code newer}'s, newer winning where both wrote. Neither is modified. */
+    StampedChanges updateWith(StampedChanges newer);
 
-    WorkingArray(Object storage, WorkspaceReference object) {
-        this.storage = storage;
-        this.object = object;
-    }
-
-    void markWrittenRange(int from, int to) {
-        written.set(from, to);
-    }
+    /** These writes without their epochs, copied, as changes a workspace can apply. */
+    ObjectChanges toChanges();
 }

@@ -20,23 +20,28 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.clock;
 
-import java.lang.ref.ReferenceQueue;
-import java.lang.ref.WeakReference;
+/**
+ * A logical clock kept by each thread and stored on each sync state, so a pull can sometimes tell it already
+ * has what the sync state holds without walking the graph. Immutable: each operation returns a new clock,
+ * as a clock handed to a sync state must not change after.
+ */
+public interface Clock {
 
-import com.oracle.truffle.espresso.memory.ObjectNumber;
-import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
+    /** The clock after one more event on this thread, a commit, a fold or a move of the head. */
+    Clock tick();
 
-// a working object's or array's reference to its object, queued when the object dies
-// weak rather than phantom so a commit can reach the object, which has no finalizer, so it is
-// queued at the same point either way
-class WorkspaceReference extends WeakReference<StaticObject> {
+    /** A clock at least as late as this one and {@code theirs}, for a pull. */
+    Clock join(Clock theirs);
 
-    final ObjectNumber number;
+    /**
+     * Whether the event this clock marks, its owner's state when it was taken, happens before the point
+     * {@code other} marks. False means not shown to: a clock may know less than the graph does, and then
+     * the caller walks.
+     */
+    boolean happensBefore(Clock other);
 
-    WorkspaceReference(StaticObject referent, ObjectNumber number, ReferenceQueue<StaticObject> queue) {
-        super(referent, queue);
-        this.number = number;
-    }
+    /** How many counters this clock holds, which every tick copies and every join and comparison walks. */
+    int entries();
 }

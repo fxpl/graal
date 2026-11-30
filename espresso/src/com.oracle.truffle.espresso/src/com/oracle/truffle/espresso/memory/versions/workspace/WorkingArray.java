@@ -20,21 +20,27 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.workspace;
+
+import java.util.BitSet;
 
 /**
- * The writes one commit made to one object: to its fields, or, for an array, to its elements. An
- * object is always the same kind, so two changes for the same object are always the same kind.
+ * A view's copy of a versioned array: its contents as the view sees them, and the indices written
+ * since the view last committed.
  */
-public sealed interface ObjectChanges permits FieldChanges, ArrayChanges {
+final class WorkingArray {
 
-    // A new ObjectChanges holding the writes of older and of these, these winning where both wrote.
-    // Neither is modified, as other threads may be reading them.
-    ObjectChanges createFoldWithOlder(ObjectChanges older);
+    final Object storage;
+    final BitSet written = new BitSet();
+    // the array this is a copy of, held weakly, queued when it dies so this copy is dropped
+    final WorkspaceReference object;
 
-    // Fold newer's writes into these, in place. Only on a commit exclusive to its one referrer.
-    void putAll(ObjectChanges newer);
+    WorkingArray(Object storage, WorkspaceReference object) {
+        this.storage = storage;
+        this.object = object;
+    }
 
-    // The number of locations written, for the stats.
-    long writeCount();
+    void markWrittenRange(int from, int to) {
+        written.set(from, to);
+    }
 }

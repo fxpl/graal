@@ -20,7 +20,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.oracle.truffle.espresso.memory.versions;
+package com.oracle.truffle.espresso.memory.versions.commit;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -33,6 +33,7 @@ import java.util.Set;
 
 import com.oracle.truffle.espresso.memory.ModelEvents;
 import com.oracle.truffle.espresso.memory.ObjectNumber;
+import com.oracle.truffle.espresso.memory.versions.workspace.ObjectChanges;
 
 /**
  * Absorbs into a commit the ancestors whose every reference comes from that commit or from what it
