@@ -32,14 +32,14 @@ import java.util.function.Supplier;
  * history, so a version no sync state holds is collected by the GC. Each thread keeps a vector clock, as
  * a merge needs one to tell which of two writes to a location is later.
  */
-final class SnapshotRepresentation implements BranchingRepresentation {
+final class BranchingSnapshotRepresentation implements BranchingRepresentation {
 
     // objects collected so far, which each view compares with the count at its own last purge
     private final AtomicLong deadObjectCount = new AtomicLong();
 
     @Override
     public BranchingView newView(Supplier<SyncState<?>> bindState, int threadId) {
-        return new SnapshotView(bindState, deadObjectCount, VectorClock.start(threadId));
+        return new BranchingSnapshotView(bindState, deadObjectCount, VectorClock.start(threadId));
     }
 
     @Override

@@ -31,4 +31,7 @@ sealed interface StampedChanges permits StampedFieldChanges, StampedArrayChanges
 
     /** New changes holding these writes updated with {@code newer}'s, newer winning where both wrote. Neither is modified. */
     StampedChanges updateWith(StampedChanges newer);
+
+    /** These writes without their epochs, copied, as changes a workspace can apply. */
+    ObjectChanges toChanges();
 }

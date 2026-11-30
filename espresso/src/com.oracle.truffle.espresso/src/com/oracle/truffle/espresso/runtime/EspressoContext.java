@@ -449,7 +449,12 @@ public final class EspressoContext implements RuntimeAccess<Klass, Method, Field
                     this.memoryModel = SharedMemoryModel.INSTANCE;
                     break;
                 case LINEAR:
-                    this.memoryModel = new LinearMemoryModel(this, ClockFactory.of(getLanguage().getSyncShareClockMode()));
+                    if (getLanguage().getSyncShareRepresentation() == EspressoOptions.SyncShareRepresentationMode.SNAPSHOT) {
+                        // every snapshot a linear view meets is the head grown from its base, so no clock is compared
+                        this.memoryModel = LinearMemoryModel.withSnapshots(this);
+                    } else {
+                        this.memoryModel = LinearMemoryModel.withChain(this, ClockFactory.of(getLanguage().getSyncShareClockMode()));
+                    }
                     break;
                 case BRANCHING:
                     if (getLanguage().getSyncShareRepresentation() == EspressoOptions.SyncShareRepresentationMode.SNAPSHOT) {

@@ -364,7 +364,7 @@ public final class EspressoOptions {
                         }
                     });
 
-    @Option(help = "How the branching model keeps its versions: 'dag' (a DAG of commits) or 'snapshot' (snapshots of every object's latest writes, which need --java.SyncShareClock=vector).", //
+    @Option(help = "How a versioned model keeps its versions: 'dag' (commits, a DAG under branching and a chain under linear) or 'snapshot' (snapshots of every object's latest writes, which under branching need --java.SyncShareClock=vector).", //
                     category = OptionCategory.EXPERT, //
                     stability = OptionStability.EXPERIMENTAL, //
                     usageSyntax = "dag|snapshot") //

@@ -118,4 +118,18 @@ final class StampedArrayChanges implements StampedChanges {
         }
         return new StampedArrayChanges(updated, updatedEpochs);
     }
+
+    // a copy, as array changes can be modified and these values cannot
+    @Override
+    public ArrayChanges toChanges() {
+        BitSet written = new BitSet(epochs.length);
+        for (int i = 0; i < epochs.length; i++) {
+            if (epochs[i] != null) {
+                written.set(i);
+            }
+        }
+        Object copy = Array.newInstance(values.getClass().getComponentType(), epochs.length);
+        System.arraycopy(values, 0, copy, 0, epochs.length);
+        return ArrayChanges.of(copy, written);
+    }
 }

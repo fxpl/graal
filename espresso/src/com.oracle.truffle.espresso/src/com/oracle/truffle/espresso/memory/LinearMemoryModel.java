@@ -25,7 +25,6 @@ package com.oracle.truffle.espresso.memory;
 import java.lang.ref.Cleaner;
 import java.lang.reflect.Array;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -37,15 +36,15 @@ import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
 
 public final class LinearMemoryModel implements MemoryModel {
 
-    private final CommitSyncState global = new CommitSyncState(SyncState.Kind.GLOBAL);
-
     private final EspressoContext context;
     private volatile boolean active = false;
 
-    private final AtomicLong deadObjectCount;
+    // how the global history is kept, told of the deaths and the end of the run
+    private final LinearRepresentation representation;
+
     private final Cleaner cleaner = Cleaner.create();
 
-    // the id the next thread's committer stamps its commits with
+    // the id of the next thread's view
     private final AtomicInteger nextThreadId = new AtomicInteger();
 
     @Override
@@ -53,20 +52,26 @@ public final class LinearMemoryModel implements MemoryModel {
         return cleaner;
     }
 
-    // makes each thread's first clock, which linear keeps but never compares
-    private final ClockFactory clocks;
-
-    public LinearMemoryModel(EspressoContext context, ClockFactory clocks) {
+    private LinearMemoryModel(EspressoContext context, LinearRepresentation representation) {
         this.context = context;
-        this.deadObjectCount = new AtomicLong(0);
-        this.clocks = clocks;
+        this.representation = representation;
         VersioningStats.startSampling();
+    }
+
+    /** The linear model with its history kept as a chain of commits. */
+    public static LinearMemoryModel withChain(EspressoContext context, ClockFactory clocks) {
+        return new LinearMemoryModel(context, new ChainRepresentation(clocks));
+    }
+
+    /** The linear model with its history kept as snapshots of every object's latest writes. */
+    public static LinearMemoryModel withSnapshots(EspressoContext context) {
+        return new LinearMemoryModel(context, new LinearSnapshotRepresentation());
     }
 
     @Override
     public void dispose() {
         VersioningStats.stopSampling();
-        VersioningStats.report("linear", cleaner);
+        representation.dispose(cleaner);
     }
 
     @Override
@@ -76,13 +81,12 @@ public final class LinearMemoryModel implements MemoryModel {
 
     @Override
     public MemoryView newThreadView() {
-        Clock start = clocks.start(nextThreadId.getAndIncrement());
-        return new LinearView(this::bindThreadSyncState, global, deadObjectCount, new Commit.Committer(start));
+        return representation.newView(this::bindThreadSyncState, nextThreadId.getAndIncrement());
     }
 
     @Override
     public SyncState<?> newSyncState(SyncState.Kind kind) {
-        return new CommitSyncState(kind);
+        return representation.newSyncState(kind);
     }
 
     private SyncState<?> newThreadSyncState(StaticObject thread) {
@@ -119,11 +123,11 @@ public final class LinearMemoryModel implements MemoryModel {
     // This is a record so that we don't accidentally capture the StaticObject
     // if we did that, we could end up keeping a reference to the StaticObject in the cleaner
     // register set and then the object could never be GC'd
-    record MarkObjectForPurging(ObjectNumber objectNumber, AtomicLong deadObjectCount) implements Runnable {
+    record MarkDead(ObjectNumber objectNumber, LinearRepresentation representation) implements Runnable {
         @Override
         public void run() {
             objectNumber.setDead();
-            deadObjectCount.incrementAndGet();
+            representation.onObjectDied(objectNumber);
             ModelEvents.markedForPurging();
         }
     }
@@ -131,7 +135,7 @@ public final class LinearMemoryModel implements MemoryModel {
     private void registerForCleaning(StaticObject object) {
         if (!object.isCleanerRegistered()) {
             object.markCleanerRegistered();
-            cleaner.register(object, new MarkObjectForPurging(object.getObjectNumber(), deadObjectCount));
+            cleaner.register(object, new MarkDead(object.getObjectNumber(), representation));
             ModelEvents.cleanerRegistered();
         }
     }
@@ -161,7 +165,7 @@ public final class LinearMemoryModel implements MemoryModel {
 
     @Override
     public void writeField(StaticObject holder, Field field, Object value) {
-        currentView().stageField(holder, field, value);
+        currentView().writeField(holder, field, value);
         holder.markHasVersionedWrite();
         registerForCleaning(holder);
     }
@@ -207,8 +211,7 @@ public final class LinearMemoryModel implements MemoryModel {
 
     @Override
     public void onThreadEnd() {
-        currentView().reportClock();
-        ConflictingLocations conflicts = currentView().push();
+        ConflictingLocations conflicts = currentView().end();
         if (!conflicts.isEmpty()) {
             // A dying thread cannot act on a conflict, so it is left on the thread for every joiner to
             // raise; the conflicting writes never reach the global history. Set before the thread

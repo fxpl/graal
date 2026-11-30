@@ -110,7 +110,7 @@ public final class BranchingMemoryModel implements MemoryModel {
 
     /** The branching model with its versions kept as snapshots, which always keep vector clocks. */
     public static BranchingMemoryModel withSnapshots(EspressoContext context) {
-        return new BranchingMemoryModel(context, new SnapshotRepresentation());
+        return new BranchingMemoryModel(context, new BranchingSnapshotRepresentation());
     }
 
     @Override

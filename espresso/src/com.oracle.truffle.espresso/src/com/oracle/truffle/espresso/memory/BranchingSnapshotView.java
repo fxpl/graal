@@ -38,7 +38,7 @@ import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
  * keeps working copies of what the thread has accessed, with its unreleased writes marked. Owned by one
  * guest thread.
  */
-final class SnapshotView implements BranchingView {
+final class BranchingSnapshotView implements BranchingView {
 
     // This thread's sync state, bound on first use
     private SnapshotSyncState unboundOrState;
@@ -60,13 +60,13 @@ final class SnapshotView implements BranchingView {
     private final AtomicLong deadObjectCount;
     private long deadSetSizeAtLastPurge;
 
-    SnapshotView(Supplier<SyncState<?>> bindState, AtomicLong deadObjectCount, VectorClock start) {
+    BranchingSnapshotView(Supplier<SyncState<?>> bindState, AtomicLong deadObjectCount, VectorClock start) {
         this.bindState = bindState;
         this.deadObjectCount = deadObjectCount;
         this.start = start;
     }
 
-    // every sync state under this view's model was made by SnapshotRepresentation, so it holds snapshot
+    // every sync state under this view's model was made by BranchingSnapshotRepresentation, so it holds snapshot
     private static SnapshotSyncState asSnapshotState(SyncState<?> state) {
         return (SnapshotSyncState) state;
     }
@@ -245,7 +245,7 @@ final class SnapshotView implements BranchingView {
         event.begin();
         ModelEvents.MergeWalk walk = new ModelEvents.MergeWalk();
         walk.begin();
-        Snapshot.Merged merged = state().get().merge(from.get(), clock(), from.clock);
+        ClockMerge.Merged merged = ClockMerge.merge(state().get(), from.get(), clock(), from.clock);
         walk.commit();
 
         if (merged.hasConflicts()) {
@@ -265,7 +265,7 @@ final class SnapshotView implements BranchingView {
 
     // visited counts objects here, not the DAG's commits, both those resolved and those taken whole, so that as
     // for the DAG what is in both is visited less the two sides, and there is no side only mine holds to count
-    private static void recordMerge(ModelEvents.Merge event, MergeOutcome outcome, Snapshot.Merged merged) {
+    private static void recordMerge(ModelEvents.Merge event, MergeOutcome outcome, ClockMerge.Merged merged) {
         if (event.shouldCommit()) {
             event.outcome = outcome.name();
             event.visited = merged.resolved() + merged.theirsOnly();

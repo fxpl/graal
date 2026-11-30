@@ -107,4 +107,10 @@ final class StampedFieldChanges implements StampedChanges {
         }
         return new StampedFieldChanges(table, updatedValues, updatedEpochs);
     }
+
+    // a copy, as field changes can be modified and these values cannot
+    @Override
+    public FieldChanges toChanges() {
+        return FieldChanges.of(table, values.clone());
+    }
 }
