@@ -81,7 +81,7 @@ public final class Versioning {
 
     /** {@code state} is {@code klass}'s initialisation state, named so the stats' graph dump can say so. */
     public static void describeClassInit(SyncState<?> state, Klass klass) {
-        VersioningStats.describeClass(state, klass);
+        SyncStateNames.describeClass(state, klass);
     }
 
     /** Is {@code klass} part of the JDK: defined by the boot or the platform class loader? */

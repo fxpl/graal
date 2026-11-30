@@ -306,7 +306,7 @@ final class ChainView implements LinearView {
     // the thread's clock as it ends, for the stats, then its last writes pushed
     @Override
     public ConflictingLocations end() {
-        ModelEvents.threadClock(committer.clock());
+        ModelEvents.threadClock(committer.clock().entries());
         return push();
     }
 

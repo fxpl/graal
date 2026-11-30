@@ -23,7 +23,6 @@
 package com.oracle.truffle.espresso.memory;
 
 import java.io.IOException;
-import java.lang.ref.Cleaner;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -33,87 +32,40 @@ import java.util.Deque;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.WeakHashMap;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-
-import com.oracle.truffle.espresso.impl.Field;
-import com.oracle.truffle.espresso.impl.Klass;
-import com.oracle.truffle.espresso.meta.Meta;
-import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
-
-import jdk.jfr.FlightRecorder;
 
 /**
- * The state a versioned model leaves at the end of a run, reported once as the context closes. What
- * happens during the run is reported as it happens, by {@link ModelEvents}.
- *
- * <p>The report walks the commit graph still reachable from a live sync state. It runs only when a
- * recording enables {@link ModelEvents.SyncStates} or {@link ModelEvents.LiveGraph}, or when
- * {@code SYNCSHARE_GRAPH} names a file for the graph itself (every commit with its parents and reference
- * count, and every sync state holding one, named by what it belongs to). The walk also checks that no
- * commit has fewer references than the sync states and children holding it, and fails the run if one does.
+ * The stats of a representation that keeps its versions as reference-counted {@link Commit}s. The report
+ * walks the commit graph still reachable from a live sync state. It runs only when a recording enables
+ * {@link ModelEvents.SyncStates} or {@link ModelEvents.LiveGraph}, or when {@code SYNCSHARE_GRAPH} names a
+ * file for the graph itself (every commit with its parents and reference count, and every sync state
+ * holding one, named by what it belongs to). The walk also checks that no commit has fewer references than
+ * the sync states and children holding it, and fails the run if one does.
  */
-final class VersioningStats {
+final class CommitStats extends VersionStats<Commit, CommitSyncState> {
 
     private static final String GRAPH_PATH = System.getenv("SYNCSHARE_GRAPH");
-    // the names are only for the graph dump
-    private static final boolean NAMING = GRAPH_PATH != null;
-
-    // What each sync state belongs to, null until described (linear's global state never is). Weak, so a
-    // sync state whose object died drops out on its own. The names are strings, so they keep no owner alive.
-    private static final Map<SyncState<?>, String> names = Collections.synchronizedMap(new WeakHashMap<>());
 
     // Which thread made each commit node, and how many commits that thread had made by then ("main #12").
-    // Weak, like names, so a released commit drops out.
+    // Weak, like the sync state names, so a released commit drops out.
     private static final Map<Commit, String> commitsMade = Collections.synchronizedMap(new WeakHashMap<>());
     private static final ThreadLocal<int[]> threadCommits = ThreadLocal.withInitial(() -> new int[1]);
 
-    private VersioningStats() {
+    // the model's name, for the graph dump
+    private final String model;
+
+    CommitStats(String model) {
+        this.model = model;
     }
 
     /** The calling thread committed, so its next commit node is labelled one further on. */
     static void countCommit() {
-        if (NAMING) {
+        if (SyncStateNames.IS_NAMING) {
             threadCommits.get()[0]++;
-        }
-    }
-
-    /** {@code state} is a lock or volatile state of {@code owner}, named by its class and identity. */
-    static void describeObject(SyncState<?> state, StaticObject owner) {
-        if (NAMING) {
-            names.put(state, owner.getKlass().getExternalName() + "@" + Integer.toHexString(System.identityHashCode(owner)));
-        }
-    }
-
-    /** {@code state} is {@code field}'s volatile state on the object {@code lock} is the lock state of. */
-    static void describeField(SyncState<?> state, SyncState<?> lock, Field field) {
-        if (NAMING) {
-            names.put(state, names.get(lock) + "." + field.getNameAsString());
-        }
-    }
-
-    /** {@code state} is {@code klass}'s initialisation state. */
-    static void describeClass(SyncState<?> state, Klass klass) {
-        if (NAMING) {
-            names.put(state, klass.getExternalName());
-        }
-    }
-
-    /**
-     * {@code state} is {@code thread}'s own state, named by the thread's name when its view was bound.
-     * The name is read from its raw slot. {@code Thread.name} is volatile, and a modelled read would pull,
-     * binding this same state again.
-     */
-    static void describeThread(SyncState<?> state, StaticObject thread) {
-        if (NAMING) {
-            Meta meta = thread.getKlass().getMeta();
-            names.put(state, meta.toHostString((StaticObject) meta.java_lang_Thread_name.getRawValue(thread)));
         }
     }
 
@@ -122,122 +74,29 @@ final class VersioningStats {
      * thread's name and its commit count, "main #12", or "main #12 merge" for a merge made after it.
      */
     static void describeCommit(Commit commit, SyncState<?> thread, boolean merge) {
-        if (NAMING) {
-            commitsMade.put(commit, names.get(thread) + " #" + threadCommits.get()[0] + (merge ? " merge" : ""));
+        if (SyncStateNames.IS_NAMING) {
+            commitsMade.put(commit, SyncStateNames.nameOf(thread) + " #" + threadCommits.get()[0] + (merge ? " merge" : ""));
         }
     }
 
-    // the hook a recording calls at the Sample event's period, registered while a model runs
-    private static final Runnable SAMPLER = VersioningStats::sample;
-
-    /** Emit a {@link ModelEvents.Sample} at the period a recording sets, until {@link #stopSampling}. */
-    static void startSampling() {
-        FlightRecorder.addPeriodicEvent(ModelEvents.Sample.class, SAMPLER);
-    }
-
-    static void stopSampling() {
-        FlightRecorder.removePeriodicEvent(SAMPLER);
-    }
-
-    // What the sync states hold now. It runs on the recorder's own thread while guest threads keep setting
-    // their states, so each state is read once and the counts are of what each held at its read
-    private static void sample() {
-        ModelEvents.Sample e = new ModelEvents.Sample();
-        if (!e.isEnabled()) {
-            return;
-        }
-        List<SyncState<?>> states = new ArrayList<>();
+    @Override
+    List<CommitSyncState> liveStates() {
         synchronized (CommitSyncState.ALL) {
-            states.addAll(CommitSyncState.ALL);
+            return new ArrayList<>(CommitSyncState.ALL);
         }
-        synchronized (SnapshotSyncState.ALL) {
-            states.addAll(SnapshotSyncState.ALL);
-        }
-        // a clock or version held by several states counts once
-        Set<Clock> clocks = Collections.newSetFromMap(new IdentityHashMap<>());
-        Set<Object> versions = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (SyncState<?> s : states) {
-            if (s.kind == SyncState.Kind.THREAD) {
-                e.threads++;
-            }
-            Clock clock = s instanceof CommitSyncState c ? c.clock : s instanceof SnapshotSyncState n ? n.clock : null;
-            if (clock != null && clocks.add(clock)) {
-                e.clockEntries += clock.entries();
-                e.longestClock = Math.max(e.longestClock, clock.entries());
-            }
-            Object version = s.get();
-            if (version != null && version != Snapshot.EMPTY) {
-                versions.add(version);
-            }
-        }
-        // the snapshots' entries, and their nodes with a node shared by several snapshots counted once
-        Set<Object> nodes = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (Object version : versions) {
-            if (version instanceof Snapshot snapshot) {
-                e.snapshotEntries += snapshot.size();
-                snapshot.addNodesTo(nodes);
-            }
-        }
-        e.live = states.size();
-        e.clocks = clocks.size();
-        e.versions = versions.size();
-        e.snapshotNodes = nodes.size();
-        e.commit();
     }
 
-    /**
-     * Report the snapshots the snapshot representation leaves, once, as the context closes and after every
-     * guest thread has ended. {@code cleaner} is the model's, which releases dead owners' sync states.
-     */
-    static void reportSnapshots(Cleaner cleaner) {
-        ModelEvents.Snapshots e = new ModelEvents.Snapshots();
-        if (!e.isEnabled()) {
-            return;
-        }
-        // release the sync states of objects that have died, so only those still reachable are counted
-        quiesce(cleaner);
-        List<SnapshotSyncState> states;
-        synchronized (SnapshotSyncState.ALL) {
-            states = new ArrayList<>(SnapshotSyncState.ALL);
-        }
-        // a snapshot held by several states counts once, and a node shared by several snapshots counts once
-        Set<Snapshot> distinct = Collections.newSetFromMap(new IdentityHashMap<>());
-        long holding = 0;
-        for (SnapshotSyncState s : states) {
-            if (s.get() != Snapshot.EMPTY) {
-                holding++;
-                distinct.add(s.get());
-            }
-        }
-        Set<Object> nodes = Collections.newSetFromMap(new IdentityHashMap<>());
-        long entries = 0;
-        for (Snapshot snapshot : distinct) {
-            entries += snapshot.size();
-            snapshot.addNodesTo(nodes);
-        }
-        e.live = states.size();
-        e.holding = holding;
-        e.distinct = distinct.size();
-        e.entries = entries;
-        e.nodes = nodes.size();
-        e.commit();
+    @Override
+    boolean isReported() {
+        return new ModelEvents.SyncStates().isEnabled() || new ModelEvents.LiveGraph().isEnabled() || GRAPH_PATH != null;
     }
 
-    /**
-     * Report the state {@code model} leaves, once, as the context closes and after every guest thread
-     * has ended. {@code cleaner} is the model's, which releases dead owners' sync states.
-     */
-    static void report(String model, Cleaner cleaner) {
-        boolean isRecorded = new ModelEvents.SyncStates().isEnabled() || new ModelEvents.LiveGraph().isEnabled();
-        if (!isRecorded && !NAMING) {
-            return;
-        }
-        // release the sync states of objects that have died, so only those still reachable are counted
-        quiesce(cleaner);
+    @Override
+    void emitReport() {
         emitSyncStates();
         Reachable reachable = Reachable.walk();
         emitLiveGraph(reachable);
-        if (NAMING) {
+        if (GRAPH_PATH != null) {
             try {
                 Files.writeString(Path.of(GRAPH_PATH), graphJson(model, reachable));
             } catch (IOException e) {
@@ -247,25 +106,6 @@ final class VersioningStats {
         long extra = reachable.extraRefs();
         if (extra > 0) {
             throw new IllegalStateException("Sync-as-Share: " + extra + " commit references released more often than taken");
-        }
-    }
-
-    // Collect the dead objects and let the model's Cleaner release their sync states' commits, so every
-    // reference left on a commit belongs to something still alive. The Cleaner's queue has no order, so
-    // a sentinel's action running only says that collection's actions are under way. A few rounds settle it.
-    private static void quiesce(Cleaner cleaner) {
-        for (int round = 0; round < 3; round++) {
-            CountDownLatch ran = new CountDownLatch(1);
-            if (cleaner != null) {
-                cleaner.register(new Object(), ran::countDown);
-            }
-            System.gc();
-            try {
-                ran.await(1, TimeUnit.SECONDS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return;
-            }
         }
     }
 
@@ -279,7 +119,7 @@ final class VersioningStats {
                 long[] n = counts.computeIfAbsent(s.kind, k -> new long[2]);
                 n[0]++;
                 Commit c = s.get();
-                if (c != null) {
+                if (!s.isStarting(c)) {
                     n[1]++;
                     held.computeIfAbsent(s.kind, k -> new HashSet<>()).add(c);
                 }
@@ -376,7 +216,7 @@ final class VersioningStats {
             c.parents().forEach(p -> parents.add(String.valueOf(ids.get(p))));
             StringJoiner holders = new StringJoiner(", ", "[", "]");
             for (CommitSyncState s : reachable.holders().getOrDefault(c, List.of())) {
-                String owner = names.get(s);
+                String owner = SyncStateNames.nameOf(s);
                 holders.add("{\"kind\": \"" + s.kind.name().toLowerCase() + "\", \"owner\": " + (owner == null ? "null" : quote(owner)) + "}");
             }
             String made = commitsMade.get(c);

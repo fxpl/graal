@@ -39,8 +39,12 @@ final class DagRepresentation implements BranchingRepresentation {
     // objects collected so far, which each view compares with the count at its own last purge
     private final AtomicLong deadObjectCount = new AtomicLong();
 
+    // what the commits are, sampled while the model runs and reported as it ends
+    private final CommitStats stats = new CommitStats("branching");
+
     DagRepresentation(ClockFactory clocks) {
         this.clocks = clocks;
+        stats.startSampling();
     }
 
     @Override
@@ -60,6 +64,7 @@ final class DagRepresentation implements BranchingRepresentation {
 
     @Override
     public void dispose(Cleaner cleaner) {
-        VersioningStats.report("branching", cleaner);
+        stats.stopSampling();
+        stats.report(cleaner);
     }
 }

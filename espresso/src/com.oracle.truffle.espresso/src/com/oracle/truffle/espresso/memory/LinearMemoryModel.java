@@ -29,6 +29,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import com.oracle.truffle.espresso.EspressoOptions;
 import com.oracle.truffle.espresso.impl.Field;
 import com.oracle.truffle.espresso.impl.ObjectKlass;
 import com.oracle.truffle.espresso.runtime.EspressoContext;
@@ -55,12 +56,11 @@ public final class LinearMemoryModel implements MemoryModel {
     private LinearMemoryModel(EspressoContext context, LinearRepresentation representation) {
         this.context = context;
         this.representation = representation;
-        VersioningStats.startSampling();
     }
 
     /** The linear model with its history kept as a chain of commits. */
-    public static LinearMemoryModel withChain(EspressoContext context, ClockFactory clocks) {
-        return new LinearMemoryModel(context, new ChainRepresentation(clocks));
+    public static LinearMemoryModel withChain(EspressoContext context, EspressoOptions.SyncShareClockMode clock) {
+        return new LinearMemoryModel(context, new ChainRepresentation(ClockFactory.of(clock)));
     }
 
     /** The linear model with its history kept as snapshots of every object's latest writes. */
@@ -70,7 +70,6 @@ public final class LinearMemoryModel implements MemoryModel {
 
     @Override
     public void dispose() {
-        VersioningStats.stopSampling();
         representation.dispose(cleaner);
     }
 
@@ -91,7 +90,7 @@ public final class LinearMemoryModel implements MemoryModel {
 
     private SyncState<?> newThreadSyncState(StaticObject thread) {
         SyncState<?> state = newSyncState(SyncState.Kind.THREAD);
-        VersioningStats.describeThread(state, thread);
+        SyncStateNames.describeThread(state, thread);
         context.getMeta().java_lang_Thread_0syncState.setHiddenObject(thread, state);
         cleaner.register(thread, state::release);
         return state;

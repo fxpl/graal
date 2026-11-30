@@ -290,7 +290,7 @@ final class LinearSnapshotView implements LinearView {
     // the thread's last epoch as it ends, for the stats, then its last writes pushed
     @Override
     public ConflictingLocations end() {
-        ModelEvents.threadClock(epoch);
+        ModelEvents.threadClock(epoch.entries());
         return push();
     }
 

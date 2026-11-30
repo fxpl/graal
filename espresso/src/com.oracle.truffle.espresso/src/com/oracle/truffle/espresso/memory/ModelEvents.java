@@ -178,10 +178,11 @@ final class ModelEvents {
         @Label("Entries") int entries;
     }
 
-    static void threadClock(Clock clock) {
+    // the clock's entry count, taken by the caller, so events know nothing of how clocks are kept
+    static void threadClock(int entries) {
         ThreadClock e = new ThreadClock();
         if (e.isEnabled()) {
-            e.entries = clock.entries();
+            e.entries = entries;
             e.commit();
         }
     }

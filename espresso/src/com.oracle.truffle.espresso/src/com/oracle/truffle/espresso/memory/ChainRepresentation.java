@@ -42,8 +42,12 @@ final class ChainRepresentation implements LinearRepresentation {
     // objects collected so far, which each view compares with the count at its own last purge
     private final AtomicLong deadObjectCount = new AtomicLong();
 
+    // what the commits are, sampled while the model runs and reported as it ends
+    private final CommitStats stats = new CommitStats("linear");
+
     ChainRepresentation(ClockFactory clocks) {
         this.clocks = clocks;
+        stats.startSampling();
     }
 
     @Override
@@ -63,6 +67,7 @@ final class ChainRepresentation implements LinearRepresentation {
 
     @Override
     public void dispose(Cleaner cleaner) {
-        VersioningStats.report("linear", cleaner);
+        stats.stopSampling();
+        stats.report(cleaner);
     }
 }

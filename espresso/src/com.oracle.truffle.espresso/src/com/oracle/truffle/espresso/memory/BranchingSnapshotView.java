@@ -279,6 +279,6 @@ final class BranchingSnapshotView implements BranchingView {
     @Override
     public void end() {
         commitStaging();
-        ModelEvents.threadClock(clock());
+        ModelEvents.threadClock(clock().entries());
     }
 }

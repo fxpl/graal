@@ -45,8 +45,8 @@ public final class ObjectSyncState {
   /** A fresh holder for {@code owner}, whose states the model releases once {@code owner} dies. */
   public static ObjectSyncState createFor(StaticObject owner, MemoryModel model) {
       ObjectSyncState state = new ObjectSyncState(model);
-      VersioningStats.describeObject(state.lock, owner);
-      VersioningStats.describeObject(state.volatileArray, owner);
+      SyncStateNames.describeObject(state.lock, owner);
+      SyncStateNames.describeObject(state.volatileArray, owner);
       model.getCleaner().register(owner, state::releaseSyncStates);
       return state;
   }
@@ -71,7 +71,7 @@ public final class ObjectSyncState {
       // only run the construction of a new SyncState if there is nothing there
       return volatiles.computeIfAbsent(f, k -> {
           SyncState<?> state = model.newSyncState(SyncState.Kind.VOLATILE);
-          VersioningStats.describeField(state, lock, f);
+          SyncStateNames.describeField(state, lock, f);
           return state;
       });
   }

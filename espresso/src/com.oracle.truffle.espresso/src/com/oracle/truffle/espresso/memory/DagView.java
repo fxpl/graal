@@ -235,12 +235,12 @@ public final class DagView implements BranchingView {
 
         ModelEvents.Committing span = new ModelEvents.Committing();
         span.begin();
-        VersioningStats.countCommit();
+        CommitStats.countCommit();
 
         Commit head = state().get();
         Commit next = head == null ? committer.first(changes) : committer.extend(head, changes);
         if (next != head) {
-            VersioningStats.describeCommit(next, state(), false);
+            CommitStats.describeCommit(next, state(), false);
         }
         setHead(next);
         span.commit();
@@ -463,7 +463,7 @@ public final class DagView implements BranchingView {
         // create the merge of the parents, holding theirs for each resolved field so every walk finds the same value
         Commit mergeCommit = committer.merge(state().get(), theirHead, resolved);
         ModelEvents.mergeCommitted();
-        VersioningStats.describeCommit(mergeCommit, state(), true);
+        CommitStats.describeCommit(mergeCommit, state(), true);
         setHead(mergeCommit);
         recordWalkedMerge(merge, MergeOutcome.MERGED, colours.size(), mineOnly, theirsOnly);
         return ConflictingLocations.NONE;
@@ -491,7 +491,7 @@ public final class DagView implements BranchingView {
     @Override
     public void end() {
         commitStaging();
-        ModelEvents.threadClock(committer.clock());
+        ModelEvents.threadClock(committer.clock().entries());
 
         // after commit, try to compress the DAG
         runRefCountAbsorptionRecursively();

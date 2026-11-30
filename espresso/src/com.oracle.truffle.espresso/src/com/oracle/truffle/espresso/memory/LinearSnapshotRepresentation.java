@@ -41,6 +41,13 @@ final class LinearSnapshotRepresentation implements LinearRepresentation {
     // objects collected so far, which each view compares with the count at its own last purge
     private final AtomicLong deadObjectCount = new AtomicLong();
 
+    // what the snapshots are, sampled while the model runs and reported as it ends
+    private final SnapshotStats stats = new SnapshotStats();
+
+    LinearSnapshotRepresentation() {
+        stats.startSampling();
+    }
+
     @Override
     public LinearView newView(Supplier<SyncState<?>> bindState, int threadId) {
         return new LinearSnapshotView(bindState, global, deadObjectCount, Epoch.start(threadId));
@@ -60,6 +67,7 @@ final class LinearSnapshotRepresentation implements LinearRepresentation {
     // how many snapshots are left and how much they share, for the stats
     @Override
     public void dispose(Cleaner cleaner) {
-        VersioningStats.reportSnapshots(cleaner);
+        stats.stopSampling();
+        stats.report(cleaner);
     }
 }

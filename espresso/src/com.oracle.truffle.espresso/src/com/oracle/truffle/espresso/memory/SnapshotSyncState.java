@@ -31,14 +31,13 @@ import java.util.WeakHashMap;
  * them, so the state only keeps the one released to it, and what it let go of is collected once nothing
  * else holds it.
  */
-final class SnapshotSyncState extends SyncState<Snapshot> {
+final class SnapshotSyncState extends VersionedSyncState<Snapshot, VectorClock> {
 
     // nothing released to it yet is the snapshot of nothing written
     private Snapshot snapshot = Snapshot.EMPTY;
 
-    // the clock of the thread that last set the snapshot, null until then, which a merge needs to order
-    // each pair of writes, and which for a thread's own state is that thread's clock
-    VectorClock clock;
+    // the clock is a vector clock, which a branching merge needs to order each pair of writes, and which
+    // linear, never comparing clocks, leaves null
 
     // every live state, for the snapshots report at exit and the samples during the run, held weakly so dead
     // states drop out. Only kept when either is recorded, which a recording begun with the host VM decides
@@ -47,7 +46,7 @@ final class SnapshotSyncState extends SyncState<Snapshot> {
     private static final boolean IS_REGISTERED = new ModelEvents.Snapshots().isEnabled() || new ModelEvents.Sample().isEnabled();
 
     SnapshotSyncState(Kind kind) {
-        super(kind);
+        super(kind, Snapshot.EMPTY);
         if (IS_REGISTERED) {
             ALL.add(this);
         }

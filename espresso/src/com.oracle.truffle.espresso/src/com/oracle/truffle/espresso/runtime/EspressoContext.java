@@ -106,7 +106,6 @@ import com.oracle.truffle.espresso.libs.LibsState;
 import com.oracle.truffle.espresso.libs.libzip.LibZipState;
 import com.oracle.truffle.espresso.libs.libzip.PureJavaLibZipFilter;
 import com.oracle.truffle.espresso.memory.BranchingMemoryModel;
-import com.oracle.truffle.espresso.memory.ClockFactory;
 import com.oracle.truffle.espresso.memory.LinearMemoryModel;
 import com.oracle.truffle.espresso.memory.MemoryModel;
 import com.oracle.truffle.espresso.memory.SharedMemoryModel;
@@ -453,7 +452,7 @@ public final class EspressoContext implements RuntimeAccess<Klass, Method, Field
                         // every snapshot a linear view meets is the head grown from its base, so no clock is compared
                         this.memoryModel = LinearMemoryModel.withSnapshots(this);
                     } else {
-                        this.memoryModel = LinearMemoryModel.withChain(this, ClockFactory.of(getLanguage().getSyncShareClockMode()));
+                        this.memoryModel = LinearMemoryModel.withChain(this, getLanguage().getSyncShareClockMode());
                     }
                     break;
                 case BRANCHING:
@@ -464,7 +463,7 @@ public final class EspressoContext implements RuntimeAccess<Klass, Method, Field
                         }
                         this.memoryModel = BranchingMemoryModel.withSnapshots(this);
                     } else {
-                        this.memoryModel = BranchingMemoryModel.withDag(this, ClockFactory.of(getLanguage().getSyncShareClockMode()));
+                        this.memoryModel = BranchingMemoryModel.withDag(this, getLanguage().getSyncShareClockMode());
                     }
                     break;
                 default:

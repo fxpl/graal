@@ -33,18 +33,16 @@ import java.util.WeakHashMap;
  * thread's own state holds the commit it is on. The commit is reference counted on the state's behalf,
  * through {@link #set}.
  */
-final class CommitSyncState extends SyncState<Commit> {
+final class CommitSyncState extends VersionedSyncState<Commit, Clock> {
 
     private Commit commit;
-
-    // the clock of the thread that last set the commit, so a pull can tell it already has it
-    Clock clock;
 
     // every live state, so compression can find the commits they hold, held weakly so dead states drop out
     static final Set<CommitSyncState> ALL = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
+    // nothing released to it yet is no commit
     CommitSyncState(Kind kind) {
-        super(kind);
+        super(kind, null);
         ALL.add(this);
     }
 

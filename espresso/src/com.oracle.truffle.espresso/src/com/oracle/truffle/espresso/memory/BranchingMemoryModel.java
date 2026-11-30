@@ -29,6 +29,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import com.oracle.truffle.espresso.EspressoOptions;
 import com.oracle.truffle.espresso.impl.Field;
 import com.oracle.truffle.espresso.impl.ObjectKlass;
 import com.oracle.truffle.espresso.runtime.EspressoContext;
@@ -100,12 +101,11 @@ public final class BranchingMemoryModel implements MemoryModel {
     private BranchingMemoryModel(EspressoContext context, BranchingRepresentation representation) {
         this.context = context;
         this.representation = representation;
-        VersioningStats.startSampling();
     }
 
     /** The branching model with its versions kept as a commit DAG. */
-    public static BranchingMemoryModel withDag(EspressoContext context, ClockFactory clocks) {
-        return new BranchingMemoryModel(context, new DagRepresentation(clocks));
+    public static BranchingMemoryModel withDag(EspressoContext context, EspressoOptions.SyncShareClockMode clock) {
+        return new BranchingMemoryModel(context, new DagRepresentation(ClockFactory.of(clock)));
     }
 
     /** The branching model with its versions kept as snapshots, which always keep vector clocks. */
@@ -115,7 +115,6 @@ public final class BranchingMemoryModel implements MemoryModel {
 
     @Override
     public void dispose() {
-        VersioningStats.stopSampling();
         representation.dispose(cleaner);
     }
 
@@ -135,7 +134,7 @@ public final class BranchingMemoryModel implements MemoryModel {
 
     private SyncState<?> newThreadSyncState(StaticObject thread) {
         SyncState<?> state = newSyncState(SyncState.Kind.THREAD);
-        VersioningStats.describeThread(state, thread);
+        SyncStateNames.describeThread(state, thread);
 
         // store the state on the thread object itself
         context.getMeta().java_lang_Thread_0syncState.setHiddenObject(thread, state);
