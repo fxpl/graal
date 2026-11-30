@@ -82,7 +82,9 @@ final class SnapshotView implements BranchingView {
             SyncState<?> bound = bindState.get();
             assert bound != null : "binding a view produced no sync state";
             s = asSnapshotState(bound);
-            s.clock = s.clock == null ? start : start.join(s.clock);
+            // the thread's creation is its first event, so its own entry is 1 while every other clock, not having
+            // witnessed it, holds 0, and a clock that has not taken this one in is never mistaken for one that has
+            s.clock = (s.clock == null ? start : start.join(s.clock)).tick();
             unboundOrState = s;
         }
         return s;
