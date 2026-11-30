@@ -27,7 +27,7 @@ package com.oracle.truffle.espresso.memory;
  * thread, or linear's global history): the version released to it, with the clock of the thread that
  * released it. What a version is, what kind of clock goes with it, what a state holds before the first
  * push, and how a state takes and lets go of a version, belong to the subclass the model's representation
- * makes ({@link CommitSyncState}, {@link SnapshotSyncState}). Accessed under the lock for locks, and under {@code synchronized} on this
+ * makes ({@link com.oracle.truffle.espresso.memory.versions.CommitSyncState}, {@link com.oracle.truffle.espresso.memory.versions.SnapshotSyncState}). Accessed under the lock for locks, and under {@code synchronized} on this
  * object otherwise.
  */
 public abstract class SyncState<V> {
@@ -40,18 +40,18 @@ public abstract class SyncState<V> {
         GLOBAL
     }
 
-    final Kind kind;
+    public final Kind kind;
 
-    SyncState(Kind kind) {
+    public SyncState(Kind kind) {
         this.kind = kind;
     }
 
     /** The version this state holds, which before the first push is whatever the subclass starts with. */
-    abstract V get();
+    public abstract V get();
 
     /** Hold {@code next} (or nothing) in place of the version held now. */
-    abstract void set(V next);
+    public abstract void set(V next);
 
     /** The owner of this state has been collected, so nothing will pull from it again and it lets go of what it holds. */
-    abstract void release();
+    public abstract void release();
 }

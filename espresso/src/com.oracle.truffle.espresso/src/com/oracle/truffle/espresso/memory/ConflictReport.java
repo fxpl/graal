@@ -37,7 +37,7 @@ public final class ConflictReport {
     private final String action;
     private final String userCodeLocation;
 
-    ConflictReport(ConflictingLocations locations, String action, String userCodeLocation) {
+    public ConflictReport(ConflictingLocations locations, String action, String userCodeLocation) {
         this.locations = locations;
         this.action = action;
         this.userCodeLocation = userCodeLocation;

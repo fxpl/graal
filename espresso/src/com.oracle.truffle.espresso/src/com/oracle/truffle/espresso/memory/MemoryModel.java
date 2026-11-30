@@ -37,7 +37,7 @@ import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
  * constant that is {@code false} under {@code --java.MemoryModel=shared}, so the entire hook folds
  * away and the compiled code is identical to stock Espresso.
  *
- * <p>The versioned models, {@link LinearMemoryModel} and {@link BranchingMemoryModel} (paper:
+ * <p>The versioned models, {@link com.oracle.truffle.espresso.memory.linear.LinearMemoryModel} and {@link com.oracle.truffle.espresso.memory.branching.BranchingMemoryModel} (paper:
  * Sync-as-Share), implement the ordinary field and array accesses and the synchronisation actions of
  * Table 1 (lock/unlock, spawn/join, start/end, volatile read/write, class init).
  */

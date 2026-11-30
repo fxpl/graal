@@ -35,10 +35,10 @@ import com.oracle.truffle.espresso.runtime.staticobject.StaticObject;
  * What each sync state belongs to, by name, for the graph {@code SYNCSHARE_GRAPH} dumps at the end of a
  * run. Kept only when that dump is asked for.
  */
-final class SyncStateNames {
+public final class SyncStateNames {
 
     // the names are only for the graph dump
-    static final boolean IS_NAMING = System.getenv("SYNCSHARE_GRAPH") != null;
+    public static final boolean IS_NAMING = System.getenv("SYNCSHARE_GRAPH") != null;
 
     // What each sync state belongs to, null until described (linear's global state never is). Weak, so a
     // sync state whose object died drops out on its own. The names are strings, so they keep no owner alive.
@@ -48,7 +48,7 @@ final class SyncStateNames {
     }
 
     /** What {@code state} belongs to, or null if it was never described. */
-    static String nameOf(SyncState<?> state) {
+    public static String nameOf(SyncState<?> state) {
         return names.get(state);
     }
 
@@ -78,7 +78,7 @@ final class SyncStateNames {
      * The name is read from its raw slot. {@code Thread.name} is volatile, and a modelled read would pull,
      * binding this same state again.
      */
-    static void describeThread(SyncState<?> state, StaticObject thread) {
+    public static void describeThread(SyncState<?> state, StaticObject thread) {
         if (IS_NAMING) {
             Meta meta = thread.getKlass().getMeta();
             names.put(state, meta.toHostString((StaticObject) meta.java_lang_Thread_name.getRawValue(thread)));

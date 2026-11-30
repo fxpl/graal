@@ -38,7 +38,7 @@ import jdk.jfr.StackTrace;
  * {@link AbsorbWait}, {@link Absorb}, {@link CompressWait}, {@link Compress}) cover the work they name and
  * nest on their thread, so a reader takes a span's own time as its duration less the spans inside it.
  */
-final class ModelEvents {
+public final class ModelEvents {
 
     private static final String PREFIX = "espresso.syncshare.";
 
@@ -54,7 +54,7 @@ final class ModelEvents {
         @Label("Array elements written") long arrayElements;
     }
 
-    static void committed(int fieldChanges, int arrays, long arrayElements) {
+    public static void committed(int fieldChanges, int arrays, long arrayElements) {
         Committed e = new Committed();
         if (e.isEnabled()) {
             e.fieldChanges = fieldChanges;
@@ -68,7 +68,7 @@ final class ModelEvents {
     static final class MergeCommitted extends Event {
     }
 
-    static void mergeCommitted() {
+    public static void mergeCommitted() {
         MergeCommitted e = new MergeCommitted();
         if (e.isEnabled()) {
             e.commit();
@@ -79,7 +79,7 @@ final class ModelEvents {
     static final class Folded extends Event {
     }
 
-    static void folded() {
+    public static void folded() {
         Folded e = new Folded();
         if (e.isEnabled()) {
             e.commit();
@@ -90,7 +90,7 @@ final class ModelEvents {
     static final class Released extends Event {
     }
 
-    static void released() {
+    public static void released() {
         Released e = new Released();
         if (e.isEnabled()) {
             e.commit();
@@ -102,7 +102,7 @@ final class ModelEvents {
         @Label("Staged writes") long size;
     }
 
-    static void stagingObserved(long size) {
+    public static void stagingObserved(long size) {
         StagingObserved e = new StagingObserved();
         if (e.isEnabled()) {
             e.size = size;
@@ -117,7 +117,7 @@ final class ModelEvents {
         @Label("Commits absorbed") int commits;
     }
 
-    static void absorbed(int commits) {
+    public static void absorbed(int commits) {
         Absorbed e = new Absorbed();
         if (e.isEnabled()) {
             e.commits = commits;
@@ -127,22 +127,22 @@ final class ModelEvents {
 
     /** The time a ref-count absorption waits for the absorb lock. */
     @Name(PREFIX + "AbsorbWait") @Label("Absorb wait") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class AbsorbWait extends Event {
+    public static final class AbsorbWait extends Event {
     }
 
     /** A ref-count absorption, holding the absorb lock. */
     @Name(PREFIX + "Absorb") @Label("Absorb") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class Absorb extends Event {
+    public static final class Absorb extends Event {
     }
 
     /** The time a seen-set compression waits for the graph's write side. */
     @Name(PREFIX + "CompressWait") @Label("Compress wait") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class CompressWait extends Event {
+    public static final class CompressWait extends Event {
     }
 
     /** A seen-set compression, holding the graph's write side with every other graph user stopped. */
     @Name(PREFIX + "Compress") @Label("Compress") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class Compress extends Event {
+    public static final class Compress extends Event {
     }
 
     // Dead objects
@@ -153,7 +153,7 @@ final class ModelEvents {
         @Label("Arrays removed") int arrays;
     }
 
-    static void purged(int fieldEntries, int arrays) {
+    public static void purged(int fieldEntries, int arrays) {
         Purged e = new Purged();
         if (e.isEnabled()) {
             e.fieldEntries = fieldEntries;
@@ -164,12 +164,12 @@ final class ModelEvents {
 
     /** A purge of dead objects' changes from a view's version, from its start to its end. */
     @Name(PREFIX + "Purge") @Label("Purge") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class Purge extends Event {
+    public static final class Purge extends Event {
     }
 
     /** A commit of a thread's staged writes into its version, from the version's change to its end. */
     @Name(PREFIX + "Committing") @Label("Committing") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class Committing extends Event {
+    public static final class Committing extends Event {
     }
 
     /** A thread's clock as the thread ends, its length growing with every thread it has heard of. */
@@ -179,7 +179,7 @@ final class ModelEvents {
     }
 
     // the clock's entry count, taken by the caller, so events know nothing of how clocks are kept
-    static void threadClock(int entries) {
+    public static void threadClock(int entries) {
         ThreadClock e = new ThreadClock();
         if (e.isEnabled()) {
             e.entries = entries;
@@ -193,7 +193,7 @@ final class ModelEvents {
         @Label("Found a value in the snapshot") boolean found;
     }
 
-    static void snapshotRead(boolean found) {
+    public static void snapshotRead(boolean found) {
         SnapshotRead e = new SnapshotRead();
         if (e.isEnabled()) {
             e.found = found;
@@ -206,7 +206,7 @@ final class ModelEvents {
         @Label("Staged writes dropped") long fields;
     }
 
-    static void stagedFieldsDrained(long fields) {
+    public static void stagedFieldsDrained(long fields) {
         StagedFieldsDrained e = new StagedFieldsDrained();
         if (e.isEnabled()) {
             e.fields = fields;
@@ -219,7 +219,7 @@ final class ModelEvents {
         @Label("Written elements dropped") long writtenElements;
     }
 
-    static void arrayDrained(long writtenElements) {
+    public static void arrayDrained(long writtenElements) {
         ArrayDrained e = new ArrayDrained();
         if (e.isEnabled()) {
             e.writtenElements = writtenElements;
@@ -231,7 +231,7 @@ final class ModelEvents {
     static final class CleanerRegistered extends Event {
     }
 
-    static void cleanerRegistered() {
+    public static void cleanerRegistered() {
         CleanerRegistered e = new CleanerRegistered();
         if (e.isEnabled()) {
             e.commit();
@@ -243,7 +243,7 @@ final class ModelEvents {
     static final class MarkedForPurging extends Event {
     }
 
-    static void markedForPurging() {
+    public static void markedForPurging() {
         MarkedForPurging e = new MarkedForPurging();
         if (e.isEnabled()) {
             e.commit();
@@ -258,7 +258,7 @@ final class ModelEvents {
         @Label("Found a committed value") boolean found;
     }
 
-    static void readWalked(int visited, boolean found) {
+    public static void readWalked(int visited, boolean found) {
         ReadWalked e = new ReadWalked();
         if (e.isEnabled()) {
             e.visited = visited;
@@ -271,7 +271,7 @@ final class ModelEvents {
     static final class WorkingFieldHit extends Event {
     }
 
-    static void workingFieldHit() {
+    public static void workingFieldHit() {
         WorkingFieldHit e = new WorkingFieldHit();
         if (e.isEnabled()) {
             e.commit();
@@ -282,7 +282,7 @@ final class ModelEvents {
     static final class WorkingArrayHit extends Event {
     }
 
-    static void workingArrayHit() {
+    public static void workingArrayHit() {
         WorkingArrayHit e = new WorkingArrayHit();
         if (e.isEnabled()) {
             e.commit();
@@ -293,7 +293,7 @@ final class ModelEvents {
     static final class WorkingArrayBuilt extends Event {
     }
 
-    static void workingArrayBuilt() {
+    public static void workingArrayBuilt() {
         WorkingArrayBuilt e = new WorkingArrayBuilt();
         if (e.isEnabled()) {
             e.commit();
@@ -348,7 +348,7 @@ final class ModelEvents {
         @Label("Commits walked and installed") int commits;
     }
 
-    static void pulled(int commits) {
+    public static void pulled(int commits) {
         Pulled e = new Pulled();
         if (e.isEnabled()) {
             e.commits = commits;
@@ -359,7 +359,7 @@ final class ModelEvents {
     // Branching merges
 
     /** How a branching merge ended. */
-    enum MergeOutcome {
+    public enum MergeOutcome {
         ADOPTED,        // no head of our own, took theirs, no walk
         NOTHING,        // they had no head, no walk
         SAME,           // the same head, no walk
@@ -378,7 +378,7 @@ final class ModelEvents {
     }
 
     /** A merge that ended without walking the histories. */
-    static void mergeSkipped(MergeOutcome outcome) {
+    public static void mergeSkipped(MergeOutcome outcome) {
         MergeSkipped e = new MergeSkipped();
         if (e.isEnabled()) {
             e.outcome = outcome.name();
@@ -388,16 +388,16 @@ final class ModelEvents {
 
     /** A merge that walked the histories, from the walk's start to the merge's end. */
     @Name(PREFIX + "Merge") @Label("Merge") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class Merge extends Event {
-        @Label("Outcome") String outcome;
-        @Label("Commits coloured") int visited;
-        @Label("Only in ours") int mineOnly;
-        @Label("Only in theirs") int theirsOnly;
+    public static final class Merge extends Event {
+        @Label("Outcome") public String outcome;
+        @Label("Commits coloured") public int visited;
+        @Label("Only in ours") public int mineOnly;
+        @Label("Only in theirs") public int theirsOnly;
     }
 
     /** A merge's colouring walk. */
     @Name(PREFIX + "MergeWalk") @Label("Merge walk") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class MergeWalk extends Event {
+    public static final class MergeWalk extends Event {
     }
 
     // The state during the run, emitted at the period a recording sets
@@ -407,44 +407,44 @@ final class ModelEvents {
      * owner has died count until the GC has cleared them.
      */
     @Name(PREFIX + "Sample") @Label("Sample") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class Sample extends Event {
-        @Label("Live sync states") long live;
-        @Label("Live thread states") long threads;
-        @Label("Distinct clocks held") long clocks;
-        @Label("Entries summed over the distinct clocks") long clockEntries;
-        @Label("Longest clock held") long longestClock;
-        @Label("Distinct versions held") long versions;
-        @Label("Entries summed over the distinct snapshots") long snapshotEntries;
-        @Label("Distinct treap nodes reachable") long snapshotNodes;
+    public static final class Sample extends Event {
+        @Label("Live sync states") public long live;
+        @Label("Live thread states") public long threads;
+        @Label("Distinct clocks held") public long clocks;
+        @Label("Entries summed over the distinct clocks") public long clockEntries;
+        @Label("Longest clock held") public long longestClock;
+        @Label("Distinct versions held") public long versions;
+        @Label("Entries summed over the distinct snapshots") public long snapshotEntries;
+        @Label("Distinct treap nodes reachable") public long snapshotNodes;
     }
 
     // The state left at the end, emitted once as the context closes
 
     @Name(PREFIX + "SyncStates") @Label("Sync states") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class SyncStates extends Event {
-        @Label("Kind") String kind;
-        @Label("Live") long live;
-        @Label("Holding a commit") long holding;
-        @Label("Distinct commits held") long distinct;
+    public static final class SyncStates extends Event {
+        @Label("Kind") public String kind;
+        @Label("Live") public long live;
+        @Label("Holding a commit") public long holding;
+        @Label("Distinct commits held") public long distinct;
     }
 
     // The snapshots left at the end, emitted once as the context closes
     @Name(PREFIX + "Snapshots") @Label("Snapshots") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class Snapshots extends Event {
-        @Label("Live sync states") long live;
-        @Label("Holding a non-empty snapshot") long holding;
-        @Label("Distinct snapshots held") long distinct;
-        @Label("Entries summed over the distinct snapshots") long entries;
-        @Label("Distinct treap nodes reachable") long nodes;
+    public static final class Snapshots extends Event {
+        @Label("Live sync states") public long live;
+        @Label("Holding a non-empty snapshot") public long holding;
+        @Label("Distinct snapshots held") public long distinct;
+        @Label("Entries summed over the distinct snapshots") public long entries;
+        @Label("Distinct treap nodes reachable") public long nodes;
     }
 
     @Name(PREFIX + "LiveGraph") @Label("Live graph") @Category({"Espresso", "Sync-as-Share"}) @Enabled(false) @StackTrace(false)
-    static final class LiveGraph extends Event {
-        @Label("Reachable commits") long reachable;
-        @Label("Depth") long depth;
-        @Label("Width") long width;
-        @Label("Deepest generation") long generation;
-        @Label("Commits held by a sync state") long pinnedCommits;
-        @Label("References nobody accounts for") long missingRefs;
+    public static final class LiveGraph extends Event {
+        @Label("Reachable commits") public long reachable;
+        @Label("Depth") public long depth;
+        @Label("Width") public long width;
+        @Label("Deepest generation") public long generation;
+        @Label("Commits held by a sync state") public long pinnedCommits;
+        @Label("References nobody accounts for") public long missingRefs;
     }
 }

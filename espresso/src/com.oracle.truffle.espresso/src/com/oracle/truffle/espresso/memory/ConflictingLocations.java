@@ -32,14 +32,14 @@ import com.oracle.truffle.espresso.impl.Field;
  * The locations written on both sides of a merge: for each object the fields, and for each array the
  * indices, both sides wrote.
  */
-record ConflictingLocations(Map<ObjectNumber, FieldSlots> fields, Map<ObjectNumber, BitSet> arrays) {
+public record ConflictingLocations(Map<ObjectNumber, FieldSlots> fields, Map<ObjectNumber, BitSet> arrays) {
 
-    static final ConflictingLocations NONE = new ConflictingLocations(Map.of(), Map.of());
+    public static final ConflictingLocations NONE = new ConflictingLocations(Map.of(), Map.of());
 
     /** An object's fields by slot, with its field table to name them. */
-    record FieldSlots(Field[] table, BitSet slots) {
+    public record FieldSlots(Field[] table, BitSet slots) {
         // mark the field in slot of object number, starting the object's slots if it has none
-        static void add(Map<ObjectNumber, FieldSlots> conflicts, ObjectNumber number, Field[] table, int slot) {
+        public static void add(Map<ObjectNumber, FieldSlots> conflicts, ObjectNumber number, Field[] table, int slot) {
             conflicts.computeIfAbsent(number, n -> new FieldSlots(table, new BitSet())).slots().set(slot);
         }
 
@@ -49,7 +49,7 @@ record ConflictingLocations(Map<ObjectNumber, FieldSlots> fields, Map<ObjectNumb
         }
     }
 
-    boolean isEmpty() {
+    public boolean isEmpty() {
         return fields.isEmpty() && arrays.isEmpty();
     }
 }
