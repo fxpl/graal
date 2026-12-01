@@ -52,7 +52,7 @@ final class BranchingSnapshotRepresentation implements BranchingRepresentation {
 
     @Override
     public BranchingView newView(Supplier<SyncState<?>> bindState, int threadId) {
-        return new BranchingSnapshotView(bindState, deadObjectCount, VectorClock.start(threadId));
+        return new BranchingSnapshotView(bindState, deadObjectCount, VectorClock.start(threadId), stats);
     }
 
     @Override

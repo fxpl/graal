@@ -36,6 +36,7 @@ import com.oracle.truffle.espresso.memory.ConflictingLocations;
 import com.oracle.truffle.espresso.memory.ModelEvents;
 import com.oracle.truffle.espresso.memory.ObjectNumber;
 import com.oracle.truffle.espresso.memory.SyncState;
+import com.oracle.truffle.espresso.memory.versions.VersionStats;
 import com.oracle.truffle.espresso.memory.versions.commit.Commit;
 import com.oracle.truffle.espresso.memory.versions.commit.CommitSyncState;
 import com.oracle.truffle.espresso.memory.versions.commit.RefCountAbsorption;
@@ -77,16 +78,21 @@ final class ChainView implements LinearView {
     @Override
     public void activate() {
         activated = true;
+        stats.threadBegan();
     }
 
     // makes and folds into this thread's commits on the global history, stamping each with this thread
     private final Commit.Committer committer;
 
-    ChainView(Supplier<SyncState<?>> bindState, CommitSyncState global, AtomicLong deadObjectCount, Commit.Committer committer) {
+    // the representation's stats, told as this thread begins and ends
+    private final VersionStats<?, ?> stats;
+
+    ChainView(Supplier<SyncState<?>> bindState, CommitSyncState global, AtomicLong deadObjectCount, Commit.Committer committer, VersionStats<?, ?> stats) {
         this.bindState = bindState;
         this.deadObjectCount = deadObjectCount;
         this.global = global;
         this.committer = committer;
+        this.stats = stats;
     }
 
     /** This thread's sync state, bound on first use. */
@@ -319,6 +325,7 @@ final class ChainView implements LinearView {
     @Override
     public ConflictingLocations end() {
         ModelEvents.threadClock(committer.clock().entries());
+        stats.threadEnded();
         return push();
     }
 

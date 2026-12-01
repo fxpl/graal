@@ -34,6 +34,7 @@ import com.oracle.truffle.espresso.memory.ConflictingLocations;
 import com.oracle.truffle.espresso.memory.ModelEvents;
 import com.oracle.truffle.espresso.memory.ObjectNumber;
 import com.oracle.truffle.espresso.memory.SyncState;
+import com.oracle.truffle.espresso.memory.versions.VersionStats;
 import com.oracle.truffle.espresso.memory.versions.clock.Epoch;
 import com.oracle.truffle.espresso.memory.versions.snapshot.Snapshot;
 import com.oracle.truffle.espresso.memory.versions.snapshot.SnapshotSyncState;
@@ -82,11 +83,15 @@ final class LinearSnapshotView implements LinearView {
     // the share of a snapshot that must have died since the last purge before it is walked
     private static final double PURGE_FRACTION = 0.125;
 
-    LinearSnapshotView(Supplier<SyncState<?>> bindState, SnapshotSyncState global, AtomicLong deadObjectCount, Epoch start) {
+    // the representation's stats, told as this thread begins and ends
+    private final VersionStats<?, ?> stats;
+
+    LinearSnapshotView(Supplier<SyncState<?>> bindState, SnapshotSyncState global, AtomicLong deadObjectCount, Epoch start, VersionStats<?, ?> stats) {
         this.bindState = bindState;
         this.global = global;
         this.deadObjectCount = deadObjectCount;
         this.epoch = start;
+        this.stats = stats;
     }
 
     /** This thread's sync state, bound on first use, which holds the thread's base. */
@@ -105,6 +110,7 @@ final class LinearSnapshotView implements LinearView {
     @Override
     public void activate() {
         activated = true;
+        stats.threadBegan();
     }
 
     // the working value, else the base's, else version 0 in the raw slot
@@ -307,6 +313,7 @@ final class LinearSnapshotView implements LinearView {
     @Override
     public ConflictingLocations end() {
         ModelEvents.threadClock(epoch.entries());
+        stats.threadEnded();
         return push();
     }
 

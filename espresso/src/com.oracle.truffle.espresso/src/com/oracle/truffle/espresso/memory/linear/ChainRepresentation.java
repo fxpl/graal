@@ -59,7 +59,7 @@ final class ChainRepresentation implements LinearRepresentation {
 
     @Override
     public LinearView newView(Supplier<SyncState<?>> bindState, int threadId) {
-        return new ChainView(bindState, global, deadObjectCount, new Commit.Committer(clocks.start(threadId)));
+        return new ChainView(bindState, global, deadObjectCount, new Commit.Committer(clocks.start(threadId)), stats);
     }
 
     @Override

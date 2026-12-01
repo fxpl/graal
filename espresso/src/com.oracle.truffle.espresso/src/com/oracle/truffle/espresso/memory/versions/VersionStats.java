@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import com.oracle.truffle.espresso.memory.ModelEvents;
 import com.oracle.truffle.espresso.memory.SyncState;
@@ -49,6 +50,22 @@ public abstract class VersionStats<V, S extends VersionedSyncState<V, ?>> {
 
     // the hook a recording calls at the Sample event's period, registered while the model runs
     private final Runnable sampler = this::sample;
+
+    // the threads begun under the representation, the one that runs main included, and those of them not yet
+    // ended, which the sample sets the clocks' width against. A thread blocked or waiting still counts as alive
+    private final AtomicLong startedThreads = new AtomicLong();
+    private final AtomicLong aliveThreads = new AtomicLong();
+
+    /** A thread has begun, told by its view as it is activated. */
+    public final void threadBegan() {
+        startedThreads.incrementAndGet();
+        aliveThreads.incrementAndGet();
+    }
+
+    /** A thread has ended, told by its view as it ends. */
+    public final void threadEnded() {
+        aliveThreads.decrementAndGet();
+    }
 
     /** The sync states still alive, copied, so the caller reads them while guest threads keep making more. */
     protected abstract List<S> liveStates();
@@ -101,6 +118,9 @@ public abstract class VersionStats<V, S extends VersionedSyncState<V, ?>> {
         e.live = states.size();
         e.clocks = clocks.size();
         e.versions = versions.size();
+        // the threads running and begun, which the clocks' width is set against
+        e.aliveThreads = aliveThreads.get();
+        e.startedThreads = startedThreads.get();
         e.commit();
     }
 

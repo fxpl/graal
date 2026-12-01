@@ -56,7 +56,7 @@ final class LinearSnapshotRepresentation implements LinearRepresentation {
 
     @Override
     public LinearView newView(Supplier<SyncState<?>> bindState, int threadId) {
-        return new LinearSnapshotView(bindState, global, deadObjectCount, Epoch.start(threadId));
+        return new LinearSnapshotView(bindState, global, deadObjectCount, Epoch.start(threadId), stats);
     }
 
     @Override

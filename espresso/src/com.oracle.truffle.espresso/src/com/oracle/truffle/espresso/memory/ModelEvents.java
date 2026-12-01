@@ -410,6 +410,8 @@ public final class ModelEvents {
     public static final class Sample extends Event {
         @Label("Live sync states") public long live;
         @Label("Live thread states") public long threads;
+        @Label("Threads begun and not yet ended") public long aliveThreads;
+        @Label("Threads begun in all") public long startedThreads;
         @Label("Distinct clocks held") public long clocks;
         @Label("Entries summed over the distinct clocks") public long clockEntries;
         @Label("Longest clock held") public long longestClock;

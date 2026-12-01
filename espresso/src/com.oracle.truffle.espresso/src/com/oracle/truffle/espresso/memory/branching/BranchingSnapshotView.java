@@ -33,6 +33,7 @@ import com.oracle.truffle.espresso.memory.ModelEvents;
 import com.oracle.truffle.espresso.memory.ModelEvents.MergeOutcome;
 import com.oracle.truffle.espresso.memory.ObjectNumber;
 import com.oracle.truffle.espresso.memory.SyncState;
+import com.oracle.truffle.espresso.memory.versions.VersionStats;
 import com.oracle.truffle.espresso.memory.versions.clock.VectorClock;
 import com.oracle.truffle.espresso.memory.versions.snapshot.Snapshot;
 import com.oracle.truffle.espresso.memory.versions.snapshot.SnapshotSyncState;
@@ -72,10 +73,14 @@ final class BranchingSnapshotView implements BranchingView {
     private final AtomicLong deadObjectCount;
     private long deadSetSizeAtLastPurge;
 
-    BranchingSnapshotView(Supplier<SyncState<?>> bindState, AtomicLong deadObjectCount, VectorClock start) {
+    // the representation's stats, told as this thread begins and ends
+    private final VersionStats<?, ?> stats;
+
+    BranchingSnapshotView(Supplier<SyncState<?>> bindState, AtomicLong deadObjectCount, VectorClock start, VersionStats<?, ?> stats) {
         this.bindState = bindState;
         this.deadObjectCount = deadObjectCount;
         this.start = start;
+        this.stats = stats;
     }
 
     // every sync state under this view's model was made by BranchingSnapshotRepresentation, so it holds snapshot
@@ -110,6 +115,7 @@ final class BranchingSnapshotView implements BranchingView {
     @Override
     public void activate() {
         activated = true;
+        stats.threadBegan();
     }
 
     // the working value, else the snapshot's, else version 0 in the raw slot
@@ -292,5 +298,6 @@ final class BranchingSnapshotView implements BranchingView {
     public void end() {
         commitStaging();
         ModelEvents.threadClock(clock().entries());
+        stats.threadEnded();
     }
 }

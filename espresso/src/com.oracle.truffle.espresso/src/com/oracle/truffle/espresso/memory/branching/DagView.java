@@ -45,6 +45,7 @@ import com.oracle.truffle.espresso.memory.ModelEvents;
 import com.oracle.truffle.espresso.memory.ModelEvents.MergeOutcome;
 import com.oracle.truffle.espresso.memory.ObjectNumber;
 import com.oracle.truffle.espresso.memory.SyncState;
+import com.oracle.truffle.espresso.memory.versions.VersionStats;
 import com.oracle.truffle.espresso.memory.versions.commit.Commit;
 import com.oracle.truffle.espresso.memory.versions.commit.CommitStats;
 import com.oracle.truffle.espresso.memory.versions.commit.CommitSyncState;
@@ -82,6 +83,7 @@ public final class DagView implements BranchingView {
     @Override
     public void activate() {
         activated = true;
+        stats.threadBegan();
     }
 
     // A count shared between views for the number of objects purged,
@@ -99,10 +101,14 @@ public final class DagView implements BranchingView {
     // makes and folds into this thread's commits, stamping each with this thread
     private final Commit.Committer committer;
 
-    public DagView(Supplier<SyncState<?>> bindState, AtomicLong deadObjectCount, Commit.Committer committer) {
+    // the representation's stats, told as this thread begins and ends
+    private final VersionStats<?, ?> stats;
+
+    public DagView(Supplier<SyncState<?>> bindState, AtomicLong deadObjectCount, Commit.Committer committer, VersionStats<?, ?> stats) {
         this.bindState = bindState;
         this.deadObjectCount = deadObjectCount;
         this.committer = committer;
+        this.stats = stats;
     }
 
     /** This thread's sync state, bound on first use. */
@@ -502,6 +508,7 @@ public final class DagView implements BranchingView {
     public void end() {
         commitStaging();
         ModelEvents.threadClock(committer.clock().entries());
+        stats.threadEnded();
 
         // after commit, try to compress the DAG
         runRefCountAbsorptionRecursively();
