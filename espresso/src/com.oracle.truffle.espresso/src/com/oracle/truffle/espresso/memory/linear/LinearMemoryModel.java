@@ -250,7 +250,16 @@ public final class LinearMemoryModel implements MemoryModel {
         Versioning.onSpawn(childThread);
         LinearView view = currentView();
         // a conflict is thrown before the child's host thread exists, so the child stays unstarted
-        handleConflicts(view.push(), view, "spawn");
+        ConflictingLocations conflicts = view.push();
+        // no lock to let go of, so what the push left is done straight away
+        view.afterPush();
+        handleConflicts(conflicts, view, "spawn");
+    }
+
+    @Override
+    public void beforeMonitorEnter(StaticObject lock) {
+        // the acquire's pull is coming, so the view does what it can of it before the lock is taken
+        currentView().beforePull();
     }
 
     @Override
@@ -265,6 +274,12 @@ public final class LinearMemoryModel implements MemoryModel {
         // a conflict is thrown once the push is done, and the caller releases the lock and raises it where it is safe
         LinearView view = currentView();
         handleConflicts(view.push(), view, MemoryModel.monitorSyncLabel(context, lock, false));
+    }
+
+    @Override
+    public void afterMonitorExit(StaticObject lock) {
+        // the release's push is done and the lock let go, so the view does what the push left for afterwards
+        currentView().afterPush();
     }
 
     @Override
@@ -293,6 +308,8 @@ public final class LinearMemoryModel implements MemoryModel {
             writeVolatileField(holder, field, value);
             conflict = view.push();
         }
+        // the state's lock let go, so what the push left is done now
+        view.afterPush();
         handleConflicts(conflict, view, "volatile write");
     }
 
@@ -326,6 +343,8 @@ public final class LinearMemoryModel implements MemoryModel {
                 conflict = view.push();
             }
         }
+        // the state's lock let go, so what the push left is done now
+        view.afterPush();
         handleConflicts(conflict, view, "compare-and-set");
         return swapped;
     }
@@ -343,6 +362,8 @@ public final class LinearMemoryModel implements MemoryModel {
                 conflict = view.push();
             }
         }
+        // the state's lock let go, so what the push left is done now
+        view.afterPush();
         handleConflicts(conflict, view, "compare-and-exchange");
         return witness;
     }
@@ -377,6 +398,8 @@ public final class LinearMemoryModel implements MemoryModel {
             Array.set(volatileArrayForWrite(array, index), index, value);
             conflict = view.push();
         }
+        // the state's lock let go, so what the push left is done now
+        view.afterPush();
         handleConflicts(conflict, view, "volatile write");
     }
 
@@ -440,7 +463,10 @@ public final class LinearMemoryModel implements MemoryModel {
         // Class-init release: a push to the global history, which pulls first and is atomic under the
         // global lock, so it needs no lock of the class's own
         LinearView view = currentView();
-        handleConflicts(view.push(), view, "class init");
+        ConflictingLocations conflicts = view.push();
+        // no lock of the class's own to let go of, so what the push left is done straight away
+        view.afterPush();
+        handleConflicts(conflicts, view, "class init");
     }
 
     @Override

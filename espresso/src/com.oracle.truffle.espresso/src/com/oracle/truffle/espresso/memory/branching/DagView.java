@@ -75,6 +75,10 @@ public final class DagView implements BranchingView {
     // this thread's working copies, with its uncommitted writes marked
     private final Workspace workspace = new Workspace();
 
+    // commits this thread's pushes have let go of since the last afterPush, which may now be held once and so
+    // can be absorbed, left to afterPush so the absorption runs once the lock is let go
+    private final Deque<Commit> released = new ArrayDeque<>();
+
     // Set when the thread starts (or, for the thread that runs main, when versioning is turned on).
     // A read before then would see version 0 regardless of what the thread inherits, so accesses
     // assert it.
@@ -496,6 +500,12 @@ public final class DagView implements BranchingView {
         }
     }
 
+    // the changes made since the last commit become a commit now, so the pull finds none left to commit
+    @Override
+    public void beforePull() {
+        commitStaging();
+    }
+
     // pull from another commit and report any conflicting locations
     @Override
     public ConflictingLocations pull(SyncState<?> from) {
@@ -515,7 +525,22 @@ public final class DagView implements BranchingView {
         runSeenSetCompression();
     }
 
-    // commit, compress and push the changes to the 'to' location
+    // the compression the pushes left, once the lock is let go
+    @Override
+    public void afterPush() {
+        // after the lock has moved, so the compression sees it holding our head
+        runRefCountAbsorptionRecursively();
+        runSeenSetCompression();
+
+        // each commit let go of may now be held once, so absorption can fold it
+        for (Commit old = released.poll(); old != null; old = released.poll()) {
+            if (old.getRefCount() > 0) {
+                runRefCountAbsorption(old);
+            }
+        }
+    }
+
+    // commit and push the changes to the 'to' location, the compression this makes due left to afterPush
     @Override
     public void push(SyncState<?> pushedTo) {
         CommitSyncState to = asCommitState(pushedTo);
@@ -526,13 +551,9 @@ public final class DagView implements BranchingView {
         commitStaging();
         to.set(state().get());
         to.setClock(committer.clock());
-        // after the lock has moved, so the compression sees it holding our head
-        runRefCountAbsorptionRecursively();
-        runSeenSetCompression();
-
-        // when we let go of a commit, we may now enable a lot more compressions
-        if (old != null && old.getRefCount() > 0) {
-            runRefCountAbsorption(old);
+        // when we let go of a commit, we may now enable a lot more compressions, which afterPush runs
+        if (old != null) {
+            released.add(old);
         }
     }
 

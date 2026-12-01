@@ -164,6 +164,14 @@ public interface MemoryModel {
     void onSpawn(StaticObject childThread);
 
     /**
+     * Before a monitor acquire, outside the critical section, the work of the acquire that needs no lock,
+     * such as committing the thread's staged writes, so that {@link #onMonitorEnter} holds {@code lock} for
+     * less time. Not called when {@code wait} reacquires the monitor, as the release before the wait
+     * committed everything and nothing has been staged since.
+     */
+    void beforeMonitorEnter(StaticObject lock);
+
+    /**
      * Monitor acquire. Linear: pull. Branching: merge the lock's published branch. {@code lock} is the
      * monitor object (Branching keys per-lock state by it); Linear ignores it.
      */
@@ -171,6 +179,14 @@ public interface MemoryModel {
 
     /** Monitor release. Linear: push to the global history. Branching: push the holder's head to {@code lock}'s state. */
     void onMonitorExit(StaticObject lock);
+
+    /**
+     * A point after a monitor release where no lock is held, at which the model may do work it owes that no
+     * other thread waits on. Called after a monitorexit, a conflicting one included, and never under a lock,
+     * so not for the release inside {@code wait}, after which the thread holds the lock again. Skipping it is
+     * allowed, as the model carries what it owes to its next such point.
+     */
+    void afterMonitorExit(StaticObject lock);
 
     /**
      * Volatile read (the paper's {@code VolatileRead} rule) of {@code field} of the shared {@code holder}.

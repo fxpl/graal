@@ -401,6 +401,11 @@ public final class InterpreterToVM extends ContextAccessImpl {
         meta.getContext().getLanguage().getThreadLocalState().blockContinuationSuspension();
         final EspressoLock lock = obj.getLock(meta.getContext());
         EspressoContext context = meta.getContext();
+        if (context.isVersionedMemoryEnabled() && Versioning.isShared(obj)) {
+            // Sync-as-Share, the part of the acquire that needs no lock, done before taking it so the
+            // critical section is shorter. Folds away under shared, off during JDK bootstrap
+            context.getMemoryModel().beforeMonitorEnter(obj);
+        }
         if (!monitorTryLock(lock)) {
             contendedMonitorEnter(obj, meta, lock, context);
         }
@@ -455,20 +460,29 @@ public final class InterpreterToVM extends ContextAccessImpl {
             // Espresso has its own monitor handling.
             throw meta.throwException(meta.java_lang_IllegalMonitorStateException);
         }
-        if (meta.getContext().isVersionedMemoryEnabled() && Versioning.isShared(obj)) {
-            // Sync-as-Share: unlock = push. Push this thread's writes while still holding the lock (may
-            // raise a conflict). Folds away under shared; off during JDK bootstrap.
-            try {
-                meta.getContext().getMemoryModel().onMonitorExit(obj);
-            } catch (EspressoException e) {
-                // the release still happens, and the caller decides where the conflict is raised
-                meta.getContext().getLanguage().getThreadLocalState().unblockContinuationSuspension();
-                monitorUnsafeExit(lock);
-                throw e;
+        boolean isVersioned = meta.getContext().isVersionedMemoryEnabled() && Versioning.isShared(obj);
+        try {
+            if (isVersioned) {
+                // Sync-as-Share: unlock = push. Push this thread's writes while still holding the lock (may
+                // raise a conflict). Folds away under shared; off during JDK bootstrap.
+                try {
+                    meta.getContext().getMemoryModel().onMonitorExit(obj);
+                } catch (EspressoException e) {
+                    // the release still happens, and the caller decides where the conflict is raised
+                    meta.getContext().getLanguage().getThreadLocalState().unblockContinuationSuspension();
+                    monitorUnsafeExit(lock);
+                    throw e;
+                }
+            }
+            meta.getContext().getLanguage().getThreadLocalState().unblockContinuationSuspension();
+            monitorUnsafeExit(lock);
+        } finally {
+            if (isVersioned) {
+                // Sync-as-Share, the work the release made due that no other thread waits on, done once the
+                // lock is let go, a conflicting release included, so nothing it tidies is left behind
+                meta.getContext().getMemoryModel().afterMonitorExit(obj);
             }
         }
-        meta.getContext().getLanguage().getThreadLocalState().unblockContinuationSuspension();
-        monitorUnsafeExit(lock);
     }
 
     // endregion

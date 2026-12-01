@@ -181,6 +181,11 @@ final class LinearSnapshotView implements LinearView {
         }
     }
 
+    // nothing yet, linear commits only at a push, so a pull has nothing of its own to do early
+    @Override
+    public void beforePull() {
+    }
+
     @Override
     public ConflictingLocations pull() {
         return pull(Map.of());
@@ -249,6 +254,11 @@ final class LinearSnapshotView implements LinearView {
         since.forEach(workspace::applyPulled);
         state().set(head);
         return ConflictingLocations.NONE;
+    }
+
+    // nothing yet
+    @Override
+    public void afterPush() {
     }
 
     @Override

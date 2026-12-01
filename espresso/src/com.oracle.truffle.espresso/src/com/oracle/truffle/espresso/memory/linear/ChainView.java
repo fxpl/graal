@@ -206,6 +206,11 @@ final class ChainView implements LinearView {
         return storage;
     }
 
+    // nothing yet, linear commits only at a push, so a pull has nothing of its own to do early
+    @Override
+    public void beforePull() {
+    }
+
     @Override
     public ConflictingLocations pull() {
         return pull(Map.of());
@@ -327,6 +332,11 @@ final class ChainView implements LinearView {
         ModelEvents.threadClock(committer.clock().entries());
         stats.threadEnded();
         return push();
+    }
+
+    // nothing yet
+    @Override
+    public void afterPush() {
     }
 
     // In linear every push is an atomic pull then push. To hold the global lock briefly, pull first

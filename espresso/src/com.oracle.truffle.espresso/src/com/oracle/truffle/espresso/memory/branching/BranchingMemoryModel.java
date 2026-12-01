@@ -272,6 +272,14 @@ public final class BranchingMemoryModel implements MemoryModel {
         BranchingView view = currentView();
         SyncState<?> childState = newThreadSyncState(childThread);
         view.push(childState);
+        // no lock to let go of, so what the push left is done straight away
+        view.afterPush();
+    }
+
+    @Override
+    public void beforeMonitorEnter(StaticObject lock) {
+        // the acquire's pull is coming, so the view does what it can of it before the lock is taken
+        currentView().beforePull();
     }
 
     @Override
@@ -289,6 +297,12 @@ public final class BranchingMemoryModel implements MemoryModel {
         BranchingView view = currentView();
         SyncState<?> state = lock.lockSyncState();
         view.push(state);
+    }
+
+    @Override
+    public void afterMonitorExit(StaticObject lock) {
+        // the release's push is done and the lock let go, so the view does what the push left for afterwards
+        currentView().afterPush();
     }
 
     @Override
@@ -326,6 +340,8 @@ public final class BranchingMemoryModel implements MemoryModel {
                 view.push(state);
             }
         }
+        // the state's lock let go, so what the push left is done now
+        view.afterPush();
         handleConflicts(conflicts, view, "volatile write");
     }
 
@@ -359,6 +375,8 @@ public final class BranchingMemoryModel implements MemoryModel {
                 view.push(state);
             }
         }
+        // the state's lock let go, so what the push left is done now
+        view.afterPush();
         handleConflicts(conflicts, view, "compare-and-set");
         return swapped;
     }
@@ -376,6 +394,8 @@ public final class BranchingMemoryModel implements MemoryModel {
                 view.push(state);
             }
         }
+        // the state's lock let go, so what the push left is done now
+        view.afterPush();
         handleConflicts(conflicts, view, "compare-and-exchange");
         return witness;
     }
@@ -413,6 +433,8 @@ public final class BranchingMemoryModel implements MemoryModel {
                 view.push(state);
             }
         }
+        // the state's lock let go, so what the push left is done now
+        view.afterPush();
         handleConflicts(conflicts, view, "volatile write");
     }
 
@@ -483,6 +505,8 @@ public final class BranchingMemoryModel implements MemoryModel {
                 view.push(state);
             }
         }
+        // the state's lock let go, so what the push left is done now
+        view.afterPush();
         handleConflicts(conflicts, view, "class init");
     }
 

@@ -50,11 +50,26 @@ interface LinearView extends MemoryView {
     /** The storage to write elements {@code [from, to)} of {@code array} to. */
     Object arrayForWrite(StaticObject array, int from, int to);
 
+    /**
+     * Do now the part of the next pull that needs no lock, so it is not done while one is held. Optional, a
+     * pull does all of its work itself whether or not this ran first, and this only moves part of that work
+     * earlier. It must publish nothing, as a push before the lock is taken would release this thread's writes
+     * where the program has no synchronisation.
+     */
+    void beforePull();
+
     /** Move this view to the global head, reporting the locations written there that this view has staged. */
     ConflictingLocations pull();
 
     /** Pull, then put this view's staged writes on the global head, reporting what the pull reported. */
     ConflictingLocations push();
+
+    /**
+     * A point after a push where no lock is held, at which this view may do work its pushes owe. A push is
+     * complete without it, and nothing promises one follows each push, so a view that puts work off keeps it
+     * until its next such point.
+     */
+    void afterPush();
 
     /** The thread has finished, so its last writes go to the global history, as a push. */
     ConflictingLocations end();

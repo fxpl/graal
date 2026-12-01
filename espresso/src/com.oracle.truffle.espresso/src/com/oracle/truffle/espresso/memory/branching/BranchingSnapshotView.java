@@ -216,6 +216,11 @@ final class BranchingSnapshotView implements BranchingView {
         deadSetSizeAtLastPurge = deadCount;
     }
 
+    // nothing yet
+    @Override
+    public void afterPush() {
+    }
+
     // put the working writes into this thread's snapshot, then hand it to the sync state
     @Override
     public void push(SyncState<?> pushTo) {
@@ -226,6 +231,12 @@ final class BranchingSnapshotView implements BranchingView {
 
         to.set(state().get());
         to.setClock(clock());
+    }
+
+    // the working writes go into this thread's snapshot now, so the pull finds none left to commit
+    @Override
+    public void beforePull() {
+        commitStaging();
     }
 
     // put the working writes into this thread's snapshot, then merge in theirs

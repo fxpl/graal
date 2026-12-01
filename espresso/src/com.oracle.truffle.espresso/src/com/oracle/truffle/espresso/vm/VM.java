@@ -939,6 +939,8 @@ public final class VM extends NativeEnv {
             // wait() re-acquired the monitor on wake: merge whatever the notifier published, as a
             // normal monitorenter would (the internal re-lock fires no bytecode hook otherwise).
             if (context.isVersionedMemoryEnabled() && Versioning.isShared(self)) {
+                // no afterMonitorExit for the release inside the wait, as the thread holds the lock again by
+                // now, and what that release left is carried to the thread's next point outside a lock
                 context.getMemoryModel().onMonitorEnter(self);
             }
             if (report) {

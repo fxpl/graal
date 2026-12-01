@@ -50,11 +50,25 @@ interface BranchingView extends MemoryView {
     /** The storage to write elements {@code [from, to)} of {@code array} to. */
     Object arrayForWrite(StaticObject array, int from, int to);
 
+    /**
+     * Do now the part of the next pull that needs no lock, so it is not done while one is held. Optional, a
+     * pull does all of its work itself whether or not this ran first, and this only moves part of that work
+     * earlier.
+     */
+    void beforePull();
+
     /** Merge in what {@code from} holds, reporting the locations both sides wrote with no order between them. */
     ConflictingLocations pull(SyncState<?> from);
 
     /** Hand what this view holds, its own writes included, to {@code to}. */
     void push(SyncState<?> to);
+
+    /**
+     * A point after a push where no lock is held, at which this view may do work its pushes owe, such as
+     * compression. A push is complete without it, and nothing promises one follows each push, so a view that
+     * puts work off keeps it until its next such point.
+     */
+    void afterPush();
 
     /** The thread has finished, so its writes become what a join of it pulls. */
     void end();

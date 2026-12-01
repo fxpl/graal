@@ -90,6 +90,11 @@ public final class SharedMemoryModel implements MemoryModel {
     }
 
     @Override
+    public void beforeMonitorEnter(StaticObject lock) {
+        throw EspressoError.shouldNotReachHere("SharedMemoryModel.beforeMonitorEnter: memory-model hooks must be folded under shared");
+    }
+
+    @Override
     public void onMonitorEnter(StaticObject lock) {
         throw EspressoError.shouldNotReachHere("SharedMemoryModel.onMonitorEnter: memory-model hooks must be folded under shared");
     }
@@ -97,6 +102,11 @@ public final class SharedMemoryModel implements MemoryModel {
     @Override
     public void onMonitorExit(StaticObject lock) {
         throw EspressoError.shouldNotReachHere("SharedMemoryModel.onMonitorExit: memory-model hooks must be folded under shared");
+    }
+
+    @Override
+    public void afterMonitorExit(StaticObject lock) {
+        throw EspressoError.shouldNotReachHere("SharedMemoryModel.afterMonitorExit: memory-model hooks must be folded under shared");
     }
 
     @Override
